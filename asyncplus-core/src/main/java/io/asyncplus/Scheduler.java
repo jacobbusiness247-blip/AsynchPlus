@@ -353,17 +353,33 @@ public final class Scheduler {
 
         /** Waits for a job a thief took, running other work meanwhile. */
         void join(Job j) {
+            // A worker waiting for a thief is hungry too: say so, or the workers still busy
+            // will never promote work for it (with 2 workers this left one core spinning).
             int spins = 0;
+            boolean isHungry = false;
             while (!j.done) {
                 Job other = findWork();
                 if (other != null) {
+                    if (isHungry) {
+                        sched.hungry.dec();
+                        isHungry = false;
+                    }
                     other.run();
                     spins = 0;
-                } else if (++spins < 256) {
-                    Thread.onSpinWait();
                 } else {
-                    Thread.yield();
+                    if (!isHungry) {
+                        sched.hungry.inc();
+                        isHungry = true;
+                    }
+                    if (++spins < 256) {
+                        Thread.onSpinWait();
+                    } else {
+                        Thread.yield();
+                    }
                 }
+            }
+            if (isHungry) {
+                sched.hungry.dec();
             }
         }
 
