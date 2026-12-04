@@ -14,6 +14,9 @@ The VM is noisy: repeat runs differ by up to about 15%.
   source.
 - **Real libraries are 1.6–5× faster than typical Java at 4 cores** (gzip, Jackson, a
   spreadsheet engine, Lucene), and tie expert thread-pool code with about half the lines.
+- **On skewed data AsyncPlus beats the expert too.** A plain recursive walk over a Jackson
+  JSON tree, compiled with `@Parallel`, ran 2.1× faster than the expert's parallel stream,
+  which left most cores idle behind one huge customer.
 - **Tonight's biggest win: the sequential clone.** Once a worker already holds enough unused
   parallel opportunities, deeper calls run the original sequential method at full speed.
   Compiled N-Queens went from 1,659 ms to 149 ms (plain loop) and 57 ms (bitmask loop);
@@ -61,7 +64,8 @@ The VM is noisy: repeat runs differ by up to about 15%.
    CPU time each millisecond and reports the peak and mean number of threads running at the
    same time.
 
-6. **A real-library showcase:** gzip (JDK zlib), Jackson, a spreadsheet engine and Lucene.
+6. **A real-library showcase:** gzip (JDK zlib), Jackson, a spreadsheet engine, Lucene, and a
+   Jackson JSON-tree walk compiled by the compiler step.
 
 7. **`scripts/cloud_run.sh`:** one command that runs everything at 1, 2, 4 … up to all cores
    on a large cloud machine.
@@ -98,6 +102,17 @@ show no slowdown (`results/fair/regression_*`).
 | Spreadsheet recalc, 3M cells | 164 (sequential, POI-style) | 71 (level-parallel engine) | **68** (dataflow) | **2.4× faster** |
 | Lucene: index 200k documents | 6,650 (one thread) | **3,064** (thread pool) | 3,115 | 2.1× faster |
 | Lucene: 2,000 queries | 10,069 (one thread) | 2,707 (thread pool) | 2,754 | 3.7× faster |
+| Jackson JSON tree fingerprint, skewed data (compiler step) | 240–398 (recursive) | 335 (parallel stream at the top level) | **157** | **1.5–2.5× faster**; 2.1× faster than expert |
+
+**The JSON tree row is the compiler step on a real library.** `JsonTree.fingerprint` is a plain
+recursive walk over Jackson's `JsonNode` (a content hash, as used for caching, ETags and
+de-duplication), marked `@Parallel`, with no other change. The document has 2,000 customers,
+but 3 of them hold 70% of the 200,000 orders, as real data usually is skewed. The expert
+version parallelizes the top level with a parallel stream, the standard move, and keeps only
+1.3 of 4 cores busy, because one thread gets stuck with the biggest customer. The compiled
+code splits inside the big customers too and keeps 3.8 cores busy. The sequential walk took
+240 ms on 1 core but 398 ms in the 4-core run on this noisy VM, hence the range. On 1 core the
+compiled code costs 1.3–1.8× the sequential walk, because the work per node is tiny.
 
 Typical Java uses one core: peak 1 busy thread in every typical row. Expert Java and AsyncPlus
 both keep all 4 cores busy (peak 4; mean 2.3–4.0, lowest for Lucene indexing, where
