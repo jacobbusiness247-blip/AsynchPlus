@@ -104,6 +104,12 @@ public final class FineBench {
                 time(cores, "interpreter", "ASYNCPLUS_COMPILED", () -> Par.run(() -> PlainPar.eval(tree)), expect,
                         Par::tasksCreated, Par::resetTasksCreated);
             }
+            if (want("ASYNCPLUS_COMPILED_LOCALS")) {
+                // the same interpreter written with two local variables (Plain.weight)
+                Par.setPolicy(Par.Policy.LAZY);
+                time(cores, "interpreter", "ASYNCPLUS_COMPILED_LOCALS", () -> Par.run(() -> PlainPar.weight(tree)), expect,
+                        Par::tasksCreated, Par::resetTasksCreated);
+            }
             if (want("ASYNCPLUS_EXPR_SCALED")) exprAst(cores);
         }
         if (ONLY.isEmpty() || ONLY.contains("sort")) {

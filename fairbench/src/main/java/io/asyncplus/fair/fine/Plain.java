@@ -63,4 +63,35 @@ public final class Plain {
         }
         return count;
     }
+
+    /** The interpreter written with locals, the way most people write it. */
+    @Parallel
+    public static long weight(Node n) {
+        if (n.op == 0) {
+            return Problems.leaf(n.value);
+        }
+        long l = weight(n.left);
+        long r = weight(n.right);
+        return Problems.apply(n.op, l, r);
+    }
+
+    @Parallel
+    public static int depth(Node n) {
+        if (n.op == 0) {
+            return 1;
+        }
+        int l = depth(n.left);
+        int r = depth(n.right);
+        return 1 + Math.max(l, r);
+    }
+
+    @Parallel
+    public static String show(Node n) {
+        if (n.op == 0) {
+            return Long.toString(n.value);
+        }
+        String l = show(n.left);
+        String r = show(n.right);
+        return "(" + l + " " + n.op + " " + r + ")";
+    }
 }

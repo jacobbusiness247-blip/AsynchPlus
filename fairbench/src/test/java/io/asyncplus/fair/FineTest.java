@@ -17,6 +17,9 @@ class FineTest {
         assertEquals(Problems.fibSeq(27), (long) Par.run(() -> PlainPar.fib(27)));
         Problems.Node tree = Problems.randomTree(1 << 14, 3L);
         assertEquals(Problems.evalSeq(tree), (long) Par.run(() -> PlainPar.eval(tree)));
+        assertEquals(Problems.evalSeq(tree), (long) Par.run(() -> PlainPar.weight(tree)));
+        assertEquals(io.asyncplus.fair.fine.Plain.depth(tree), (int) Par.run(() -> PlainPar.depth(tree)));
+        assertEquals(io.asyncplus.fair.fine.Plain.show(tree), Par.run(() -> PlainPar.show(tree)));
         int[] data = Problems.randomInts(1 << 16, 2L);
         int[] expect = data.clone();
         Arrays.sort(expect);

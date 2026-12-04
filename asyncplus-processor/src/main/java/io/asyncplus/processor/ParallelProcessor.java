@@ -449,6 +449,55 @@ public final class ParallelProcessor extends AbstractProcessor {
                     + text(cond.getRightOperand()) + ", " + i + " -> { " + locals + "return " + result + "; });";
         }
 
+        /**
+         * Two independent local declarations, {@code T a = f(..); U b = g(..);}, where both
+         * initializers call {@code @Parallel} methods and g's does not read {@code a}: f runs here
+         * while g is a parallel opportunity, and its result comes back through a one-slot array.
+         */
+        private boolean localPair(StatementTree s1, StatementTree s2) {
+            if (!(s1 instanceof VariableTree a) || !(s2 instanceof VariableTree b) || a.getInitializer() == null
+                    || b.getInitializer() == null || parallelCallee(a.getInitializer()) == null
+                    || parallelCallee(b.getInitializer()) == null || assigns(a.getInitializer())
+                    || assigns(b.getInitializer()) || mentions(b.getInitializer(), a.getName().toString())
+                    || a.getType().getKind() == Tree.Kind.VARIABLE || "var".equals(text(a.getType()))
+                    || "var".equals(text(b.getType()))) {
+                return false;
+            }
+            int n = counter[0]++;
+            String r = "r$" + n;
+            String ta = text(a.getType());
+            String tb = text(b.getType());
+            boolean primB = b.getType().getKind() == Tree.Kind.PRIMITIVE_TYPE;
+            String slot = primB ? tb + "[] " + r + " = new " + tb + "[1]; " : "Object[] " + r + " = new Object[1]; ";
+            String read = primB ? r + "[0]" : "(" + tb + ") " + r + "[0]";
+            String first;
+            if ("long".equals(ta)) {
+                first = "io.asyncplus.Par.bothLong(() -> " + text(a.getInitializer()) + ", () -> { " + r + "[0] = "
+                        + text(b.getInitializer()) + "; return 0L; }, (x$" + n + ", y$" + n + ") -> x$" + n + ")";
+            } else {
+                first = "io.asyncplus.Par.both(() -> " + text(a.getInitializer()) + ", () -> { " + r + "[0] = "
+                        + text(b.getInitializer()) + "; return null; }, (x$" + n + ", y$" + n + ") -> x$" + n + ")";
+            }
+            String repl = slot + ta + " " + a.getName() + " = " + first + "; "
+                    + (primB ? "" : "@SuppressWarnings(\"unchecked\") ") + tb + " " + b.getName() + " = " + read + ";";
+            edits.add(new Edit(pos.getStartPosition(cu, s1), pos.getEndPosition(cu, s2), repl));
+            return true;
+        }
+
+        private static boolean mentions(Tree t, String name) {
+            boolean[] found = {false};
+            new TreeScanner<Void, Void>() {
+                @Override
+                public Void visitIdentifier(IdentifierTree id, Void v) {
+                    if (id.getName().contentEquals(name)) {
+                        found[0] = true;
+                    }
+                    return null;
+                }
+            }.scan(t, null);
+            return found[0];
+        }
+
         @Override
         public Void visitBlock(BlockTree t, Void v) {
             List<? extends StatementTree> st = t.getStatements();
@@ -459,6 +508,8 @@ public final class ParallelProcessor extends AbstractProcessor {
                     String repl = "io.asyncplus.Par.both(() -> { " + text(s1.getExpression()) + "; return null; }, () -> { "
                             + text(s2.getExpression()) + "; return null; }, (a$" + n + ", b$" + n + ") -> null);";
                     edits.add(new Edit(pos.getStartPosition(cu, s1), pos.getEndPosition(cu, s2), repl));
+                    k++;
+                } else if (localPair(st.get(k), st.get(k + 1))) {
                     k++;
                 } else {
                     scan(st.get(k), v);

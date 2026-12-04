@@ -45,3 +45,4 @@ cores,problem,style,median_ms,min_ms,tasks_created,peak_busy_threads,mean_busy_t
 1,mergesort,ASYNCPLUS_PAR_EAGER,1440.2,1429.8,8388607,1,0.99,2,ok
 1,mergesort,ASYNCPLUS_PARFJ_LAZY,1136.3,1130.7,19,1,0.98,2,ok
 1,mergesort,ASYNCPLUS_COMPILED,1206.2,1189.6,0,1,0.99,2,ok
+1,interpreter,ASYNCPLUS_COMPILED_LOCALS,151.0,133.4,0,1,0.97,1,ok
