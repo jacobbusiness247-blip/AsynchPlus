@@ -4,7 +4,13 @@ import com.sun.source.tree.BinaryTree;
 import com.sun.source.tree.BlockTree;
 import com.sun.source.tree.CompilationUnitTree;
 import com.sun.source.tree.ExpressionStatementTree;
+import com.sun.source.tree.AssignmentTree;
+import com.sun.source.tree.CompoundAssignmentTree;
 import com.sun.source.tree.ExpressionTree;
+import com.sun.source.tree.ForLoopTree;
+import com.sun.source.tree.IfTree;
+import com.sun.source.tree.UnaryTree;
+import com.sun.source.tree.VariableTree;
 import com.sun.source.tree.IdentifierTree;
 import com.sun.source.tree.ImportTree;
 import com.sun.source.tree.MethodInvocationTree;
@@ -134,6 +140,21 @@ public final class ParallelProcessor extends AbstractProcessor {
             new Rewriter(cu, pos, src, parallel, all, parName, edits, counter, m.getReturnType().getKind() == TypeKind.LONG)
                     .scan(mt.getBody(), null);
             rewrites += edits.size();
+            if (!edits.isEmpty() && !m.getModifiers().contains(Modifier.PRIVATE)) {
+                // Sequential clone: deep inside a worker's stack of unpromoted opportunities, run the
+                // original method (zero overhead). Thieves start with an empty stack, so every stolen
+                // piece gets its own parallel budget again.
+                StringBuilder args = new StringBuilder();
+                for (var prm : m.getParameters()) {
+                    args.append(args.length() == 0 ? "" : ", ").append(prm.getSimpleName());
+                }
+                String call = orig + "." + m.getSimpleName() + "(" + args + ")";
+                String guard = m.getReturnType().getKind() == TypeKind.VOID
+                        ? "if (io.asyncplus.Par.deep()) { " + call + "; return; } "
+                        : "if (io.asyncplus.Par.deep()) { return " + call + "; } ";
+                long at = pos.getStartPosition(cu, mt.getBody()) + 1;
+                edits.add(new Edit(at, at, " " + guard));
+            }
             // drop the annotation itself from the copy
             for (var ann : mt.getModifiers().getAnnotations()) {
                 if (ann.getAnnotationType().toString().endsWith("Parallel")) {
@@ -313,6 +334,119 @@ public final class ParallelProcessor extends AbstractProcessor {
             }
             edits.add(new Edit(pos.getStartPosition(cu, t), pos.getEndPosition(cu, t), repl));
             return null;
+        }
+
+        /** True if the subtree calls a @Parallel method. */
+        private boolean callsParallel(Tree t) {
+            boolean[] found = {false};
+            new TreeScanner<Void, Void>() {
+                @Override
+                public Void visitMethodInvocation(MethodInvocationTree mi, Void v) {
+                    if (mi.getMethodSelect() instanceof IdentifierTree id && parallel.containsKey(id.getName().toString())) {
+                        found[0] = true;
+                    }
+                    return super.visitMethodInvocation(mi, v);
+                }
+            }.scan(t, null);
+            return found[0];
+        }
+
+        /** True if the subtree assigns anything (other than declaring new locals). */
+        private static boolean assigns(Tree t) {
+            boolean[] found = {false};
+            new TreeScanner<Void, Void>() {
+                @Override
+                public Void visitAssignment(AssignmentTree a, Void v) {
+                    found[0] = true;
+                    return null;
+                }
+
+                @Override
+                public Void visitCompoundAssignment(CompoundAssignmentTree a, Void v) {
+                    found[0] = true;
+                    return null;
+                }
+
+                @Override
+                public Void visitUnary(UnaryTree u, Void v) {
+                    switch (u.getKind()) {
+                        case PREFIX_INCREMENT, POSTFIX_INCREMENT, PREFIX_DECREMENT, POSTFIX_DECREMENT -> found[0] = true;
+                        default -> {
+                        }
+                    }
+                    return super.visitUnary(u, v);
+                }
+            }.scan(t, null);
+            return found[0];
+        }
+
+        /**
+         * {@code for (int i = A; i < B; i++) { locals...; [if (C)] acc += E; }} where E calls a
+         * {@code @Parallel} method and nothing else is assigned: every iteration becomes a
+         * parallel opportunity, {@code acc += Par.sumLong(A, B, i -> ...)}.
+         */
+        @Override
+        public Void visitForLoop(ForLoopTree t, Void v) {
+            String repl = loopRewrite(t);
+            if (repl == null) {
+                return super.visitForLoop(t, v);
+            }
+            edits.add(new Edit(pos.getStartPosition(cu, t), pos.getEndPosition(cu, t), repl));
+            return null;
+        }
+
+        private String loopRewrite(ForLoopTree t) {
+            if (t.getInitializer().size() != 1 || !(t.getInitializer().get(0) instanceof VariableTree init)
+                    || init.getInitializer() == null || t.getUpdate().size() != 1 || t.getCondition() == null) {
+                return null;
+            }
+            String i = init.getName().toString();
+            if (!(t.getCondition() instanceof BinaryTree cond) || cond.getKind() != Tree.Kind.LESS_THAN
+                    || !(cond.getLeftOperand() instanceof IdentifierTree ci) || !ci.getName().contentEquals(i)) {
+                return null;
+            }
+            ExpressionTree upd = t.getUpdate().get(0).getExpression();
+            if (!(upd instanceof UnaryTree u && (u.getKind() == Tree.Kind.POSTFIX_INCREMENT
+                    || u.getKind() == Tree.Kind.PREFIX_INCREMENT) && u.getExpression() instanceof IdentifierTree ui
+                    && ui.getName().contentEquals(i))) {
+                return null;
+            }
+            List<StatementTree> body = new ArrayList<>();
+            if (t.getStatement() instanceof BlockTree b) {
+                body.addAll(b.getStatements());
+            } else {
+                body.add(t.getStatement());
+            }
+            if (body.isEmpty()) {
+                return null;
+            }
+            StringBuilder locals = new StringBuilder();
+            for (int k = 0; k < body.size() - 1; k++) {
+                if (!(body.get(k) instanceof VariableTree local) || local.getInitializer() == null
+                        || assigns(local.getInitializer())) {
+                    return null;
+                }
+                locals.append(text(local)).append(' ');
+            }
+            StatementTree last = body.get(body.size() - 1);
+            String guard = null;
+            if (last instanceof IfTree it && it.getElseStatement() == null) {
+                guard = text(it.getCondition());
+                if (assigns(it.getCondition())) {
+                    return null;
+                }
+                last = it.getThenStatement() instanceof BlockTree tb && tb.getStatements().size() == 1
+                        ? tb.getStatements().get(0) : it.getThenStatement();
+            }
+            if (!(last instanceof ExpressionStatementTree es) || !(es.getExpression() instanceof CompoundAssignmentTree ca)
+                    || ca.getKind() != Tree.Kind.PLUS_ASSIGNMENT || !(ca.getVariable() instanceof IdentifierTree acc)
+                    || assigns(ca.getExpression()) || !callsParallel(ca.getExpression())) {
+                return null;
+            }
+            String value = "(long) (" + text(ca.getExpression()) + ")";
+            String result = guard == null ? value : "(" + guard + ") ? " + value + " : 0L";
+            return acc.getName() + " += io.asyncplus.Par.sumLong(" + text(init.getInitializer()) + ", "
+                    + text(cond.getRightOperand()) + ", " + i + " -> { " + locals + "return " + result + "; });";
         }
 
         @Override

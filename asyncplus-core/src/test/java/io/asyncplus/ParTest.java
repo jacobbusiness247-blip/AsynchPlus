@@ -100,4 +100,57 @@ class ParTest {
         assertEquals(2, Topology.split(5, 2).groups());
         assertEquals(3, Topology.split(5, 2).workers(0));
     }
+
+    static long nestedSum(int depth, int width) {
+        if (depth == 0) {
+            return 1;
+        }
+        return Par.sumLong(0, width, i -> nestedSum(depth - 1, width));
+    }
+
+    @ParameterizedTest
+    @EnumSource(Par.Policy.class)
+    void sumLongSplitsLoopsCorrectlyUnderEveryPolicy(Par.Policy p) {
+        Par.setPolicy(p);
+        for (int r = 0; r < 5; r++) {
+            assertEquals(1_000_000L * 999_999L / 2, Par.run(() -> Par.sumLong(0, 1_000_000, i -> (long) i)));
+            assertEquals(6L * 6 * 6 * 6 * 6 * 6, Par.run(() -> nestedSum(6, 6)));
+            assertEquals(0L, Par.run(() -> Par.sumLong(5, 5, i -> 1L)));
+        }
+    }
+
+    @ParameterizedTest
+    @EnumSource(value = Par.Policy.class, names = {"LAZY", "HEARTBEAT"})
+    void sumLongSpreadsALoopOverWorkersAndPropagatesErrors(Par.Policy p) {
+        Par.setPolicy(p);
+        Set<String> threads = ConcurrentHashMap.newKeySet();
+        long n = Par.run(() -> Par.sumLong(0, 1 << 16, i -> {
+            threads.add(Thread.currentThread().getName());
+            long h = i;
+            for (int k = 0; k < 2000; k++) {
+                h = h * 6364136223846793005L + 1442695040888963407L;
+            }
+            return h == 42 ? 0L : 1L;
+        }));
+        assertEquals(1 << 16, n);
+        assertTrue(threads.size() > 1, "ran on one thread only: " + threads);
+        assertThrows(IllegalStateException.class, () -> Par.run(() -> Par.sumLong(0, 1 << 16, i -> {
+            if (i == 40_000) {
+                throw new IllegalStateException("boom");
+            }
+            long h = i;
+            for (int k = 0; k < 500; k++) {
+                h = h * 31 + k;
+            }
+            return h;
+        })));
+        // the scheduler is still healthy afterwards
+        assertEquals(832040L, Par.run(() -> fib(30)));
+    }
+
+    @org.junit.jupiter.api.Test
+    void deepIsFalseOutsideWorkersAndAtTheTop() {
+        assertTrue(!Par.deep());
+        assertTrue(!Par.run(Par::deep));
+    }
 }

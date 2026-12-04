@@ -32,4 +32,35 @@ public final class Plain {
         sort(a, tmp, mid, hi);
         Problems.merge(a, tmp, lo, mid, hi);
     }
+
+    /** N-Queens as a beginner writes it: try every column of the row, count the solutions. */
+    @Parallel
+    public static long queens(int n, int row, int cols, int d1, int d2) {
+        if (row == n) {
+            return 1;
+        }
+        long count = 0;
+        for (int c = 0; c < n; c++) {
+            int bit = 1 << c;
+            if (((cols | d1 | d2) & bit) == 0) {
+                count += queens(n, row + 1, cols | bit, (d1 | bit) << 1, (d2 | bit) >>> 1);
+            }
+        }
+        return count;
+    }
+
+    /** The same, sequential (the reference the generated code is compared with). */
+    public static long queensSeq(int n, int row, int cols, int d1, int d2) {
+        if (row == n) {
+            return 1;
+        }
+        long count = 0;
+        for (int c = 0; c < n; c++) {
+            int bit = 1 << c;
+            if (((cols | d1 | d2) & bit) == 0) {
+                count += queensSeq(n, row + 1, cols | bit, (d1 | bit) << 1, (d2 | bit) >>> 1);
+            }
+        }
+        return count;
+    }
 }

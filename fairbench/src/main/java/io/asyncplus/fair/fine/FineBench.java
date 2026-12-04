@@ -72,6 +72,14 @@ public final class FineBench {
             int n = QUEENS_N;
             long expect = Problems.queensSeq(n, 0, 0, 0, 0);
             if (want("SEQUENTIAL")) time(cores, "queens", "SEQUENTIAL", () -> Problems.queensSeq(n, 0, 0, 0, 0), expect, () -> 0, () -> { });
+            // Plain.queens is the naive column loop a developer writes first; SEQUENTIAL above is the
+            // tuned bit-trick version. The compiled style starts from Plain, so it is compared to both.
+            if (want("SEQUENTIAL_PLAIN")) time(cores, "queens", "SEQUENTIAL_PLAIN", () -> Plain.queens(n, 0, 0, 0, 0), expect, () -> 0, () -> { });
+            if (want("ASYNCPLUS_COMPILED")) {
+                Par.setPolicy(Par.Policy.LAZY);
+                time(cores, "queens", "ASYNCPLUS_COMPILED", () -> Par.run(() -> PlainPar.queens(n, 0, 0, 0, 0)), expect,
+                        Par::tasksCreated, Par::resetTasksCreated);
+            }
             if (want("TYPICAL_PARALLEL_STREAM")) time(cores, "queens", "TYPICAL_PARALLEL_STREAM", () -> Problems.queensTopLevelStream(n), expect, () -> 0, () -> { });
             for (Style s : styles(typ, expert, naive, none, lazy, beat, split, eager, fjLazy)) {
                 int cutoffRow = s == typ ? 1 : s == expert ? 4 : 0;

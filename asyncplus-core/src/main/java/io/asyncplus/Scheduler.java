@@ -120,6 +120,8 @@ public final class Scheduler {
 
     abstract static class Job {
         volatile boolean done;
+        /** Next job promoted from the same loop (Par.sumLong), newest first. Owner only. */
+        Job next;
         volatile Thread waiter;
         Throwable error;
 
@@ -254,6 +256,7 @@ public final class Scheduler {
         Job[] promoted = new Job[64];
         byte[] kind = new byte[64];
         int[] intArg = new int[64];
+        int[] rangeHi = new int[64];
         Object[] objArg = new Object[64];
         int top;
         int oldest;
