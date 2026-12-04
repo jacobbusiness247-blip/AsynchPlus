@@ -339,6 +339,57 @@ public final class Async {
         });
     }
 
+    /**
+     * Atomic Expression: runs {@code body} inline, on the thread that reaches it, while
+     * holding the guards of {@code keyA} and {@code keyB} (taken in a global order, so it
+     * cannot deadlock). For short updates of shared state; no thread hop, no queueing.
+     */
+    public static <T> Expr<T> atomic(Guards guards, int keyA, int keyB, ThrowingSupplier<T> body) {
+        return new Expr<>(ctx -> {
+            try {
+                return CompletableFuture.completedFuture(guards.locked(keyA, keyB, body));
+            } catch (Throwable t) {
+                return CompletableFuture.failedFuture(t);
+            }
+        });
+    }
+
+    /** Atomic Expression over one key. */
+    public static <T> Expr<T> atomic(Guards guards, int key, ThrowingSupplier<T> body) {
+        return new Expr<>(ctx -> {
+            try {
+                return CompletableFuture.completedFuture(guards.locked(key, body));
+            } catch (Throwable t) {
+                return CompletableFuture.failedFuture(t);
+            }
+        });
+    }
+
+    /**
+     * Parallel For over {@code 0..n-1} with a grain: indices are run in chunks of
+     * {@code grain} as CPU leaves, so the per-expression cost is paid once per chunk, not
+     * once per index. Use for fine-grained data-parallel loops where each index is cheap.
+     * A grain of 0 picks one that gives about 8 chunks per CPU worker.
+     */
+    public static Expr<Void> parFor(int n, int grain, java.util.function.IntConsumer body) {
+        return defer(() -> {
+            int g = grain > 0 ? grain
+                    : Math.max(1, n / (8 * Math.max(1, Runtime.getRuntime().availableProcessors())));
+            List<Expr<Void>> chunks = new ArrayList<>((n + g - 1) / g);
+            for (int start = 0; start < n; start += g) {
+                int s = start;
+                int e = Math.min(n, start + g);
+                chunks.add(compute(() -> {
+                    for (int i = s; i < e; i++) {
+                        body.accept(i);
+                    }
+                    return null;
+                }));
+            }
+            return parList(chunks).map(l -> null);
+        });
+    }
+
     // =================================================================== control flow
 
     /** If Expression: evaluates {@code cond}, then exactly one of the branches. */
