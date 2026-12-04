@@ -261,6 +261,10 @@ public final class Scheduler {
         int top;
         int oldest;
         int countdown = 32;
+        // last answer of Par.weight, for repeated calls at the same latent depth
+        int weightTop = -1;
+        int weightOldest = -1;
+        int weightValue;
         long lastBeat = System.nanoTime();
 
         Worker(Scheduler sched, int index, int group, int[] pinTo) {

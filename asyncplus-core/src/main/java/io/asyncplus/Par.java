@@ -308,13 +308,22 @@ public final class Par {
      */
     private static int weight(Worker w) {
         int top = w.top;
-        int d = top - w.oldest;
+        int oldest = w.oldest;
+        // the many calls made inside one loop body all ask at the same depth: answer from cache
+        // (a heuristic; a different frame at the same depth may differ in kind, which is harmless)
+        if (top == w.weightTop && oldest == w.weightOldest) {
+            return w.weightValue;
+        }
+        int d = top - oldest;
         byte[] kind = w.kind;
-        for (int i = w.oldest; i < top; i++) {
+        for (int i = oldest; i < top; i++) {
             if (kind[i] == 3) {
                 d++;
             }
         }
+        w.weightTop = top;
+        w.weightOldest = oldest;
+        w.weightValue = d;
         return d;
     }
 

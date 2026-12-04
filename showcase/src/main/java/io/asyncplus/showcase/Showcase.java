@@ -7,7 +7,7 @@ import java.util.concurrent.ExecutorService;
 import java.util.zip.GZIPInputStream;
 
 /**
- * Runs the real-library showcases. Usage: java -jar showcase.jar [gzip] [json] [sheet] [lucene]
+ * Runs the real-library showcases. Usage: java -jar showcase.jar [gzip] [json] [tree] [sheet] [lucene]
  * (default: all). Prints CSV.
  */
 public final class Showcase {
@@ -15,13 +15,16 @@ public final class Showcase {
     }
 
     public static void main(String[] args) throws Exception {
-        var which = args.length == 0 ? java.util.List.of("gzip", "json", "sheet", "lucene") : Arrays.asList(args);
+        var which = args.length == 0 ? java.util.List.of("gzip", "json", "tree", "sheet", "lucene") : Arrays.asList(args);
         Bench.header();
         if (which.contains("gzip")) {
             gzip();
         }
         if (which.contains("json")) {
             JsonShowcase.run();
+        }
+        if (which.contains("tree")) {
+            TreeShowcase.run();
         }
         if (which.contains("sheet")) {
             SheetShowcase.run();
