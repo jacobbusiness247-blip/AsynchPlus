@@ -1,7 +1,5 @@
 package io.asyncplus.fair.fanout;
 
-import java.util.ArrayList;
-import java.util.Collections;
 import java.util.List;
 import java.util.concurrent.CompletableFuture;
 import java.util.concurrent.TimeUnit;
@@ -14,7 +12,9 @@ import java.util.concurrent.TimeUnit;
 public final class ModernGateway implements Gateway {
     @Override
     public Page page(Backend b, int userId, int productId, long optionalMs, long deadlineMs) throws Exception {
-        List<CompletableFuture<?>> calls = Collections.synchronizedList(new ArrayList<>());
+        // lock-free list: cancelling under synchronized pinned virtual threads and could hang
+        // the whole benchmark when only 2 carrier threads exist
+        List<CompletableFuture<?>> calls = new java.util.concurrent.CopyOnWriteArrayList<>();
         CompletableFuture<String> user = track(calls, b.userAsync(userId));
         CompletableFuture<String> product = track(calls, b.productAsync(productId));
         CompletableFuture<Integer> stock = track(calls, b.stockAsync(productId));
@@ -33,9 +33,7 @@ public final class ModernGateway implements Gateway {
                     .orTimeout(deadlineMs, TimeUnit.MILLISECONDS)
                     .join();
         } finally {
-            synchronized (calls) {
-                calls.forEach(f -> f.cancel(true)); // no effect on calls that already finished
-            }
+            calls.forEach(f -> f.cancel(true)); // no effect on calls that already finished
         }
     }
 

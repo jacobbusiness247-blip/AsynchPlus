@@ -355,6 +355,13 @@ run each.
 - **Jackson parsing** is limited by finding split points sequentially; a parallel structural
   scan (as in simdjson) would lift it.
 
+- **The I/O fair benchmark on small machines.** A dry run of `scripts/cloud_run.sh` on 2 cores
+  found the CompletableFuture baseline (`ModernGateway`) hanging: it cancelled HTTP calls
+  inside a `synchronized` block, which pins virtual threads. That is fixed (a lock-free list,
+  plus a timeout on the stage), but with only 2 carrier threads that baseline still misses
+  most deadlines (131 of 3,000 requests on time; AsyncPlus, Classic and Structured served
+  all 3,000). The cloud script runs this stage on all cores, where it was fine.
+
 ## Files
 
 - Runtime: `asyncplus-core/src/main/java/io/asyncplus/{Par,Scheduler,Topology}.java`, and

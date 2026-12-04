@@ -18,4 +18,4 @@ for n in ${CORES[@]}; do
     -p style="$styles" -f "$forks" -jvmArgsAppend "-XX:ActiveProcessorCount=$n -Djava.util.concurrent.ForkJoinPool.common.parallelism=$n" \
     -rf json -rff "$OUT/cpu_${n}cores.json" > "$OUT/cpu_${n}cores.log" 2>&1
 done
-java --enable-preview -Xmx6g -cp "$JAR" io.asyncplus.fair.harness.IoBench > "$OUT/io.csv" 2> "$OUT/io.err"
+timeout 3600 java --enable-preview -Xmx6g -cp "$JAR" io.asyncplus.fair.harness.IoBench > "$OUT/io.csv" 2> "$OUT/io.err"
