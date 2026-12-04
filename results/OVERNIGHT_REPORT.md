@@ -7,14 +7,17 @@ The VM is noisy: repeat runs differ by up to about 15%.
 ## The short version
 
 - **Write plain Java, get parallel Java.** Mark a method `@Parallel` and the compiler step
-  generates a parallel twin. On the four fine-grained problems the compiled plain code now
-  ties the hand-tuned expert fork/join code at 4 cores (fib 41 vs 40 ms, interpreter 31 vs
-  31 ms, mergesort 365 vs 331 ms) and costs only 1.1–1.25× of sequential on 1 core.
+  generates a parallel twin. On the four fine-grained problems, the compiled plain code now
+  matches or beats hand-tuned expert fork/join at 4 cores (median of 3 interleaved runs):
+  interpreter 38 vs 42 ms, N-Queens 57 vs 57 ms, fib 51 vs 45 ms, mergesort 400 vs 390 ms.
+  Every one is 2.5–3.9× faster than sequential, with no thresholds, pools or threads in the
+  source.
 - **Real libraries are 1.6–5× faster than typical Java at 4 cores** (gzip, Jackson, a
   spreadsheet engine, Lucene), and tie expert thread-pool code with about half the lines.
-- **Tonight's biggest win: the sequential clone.** Once a worker already holds 8 unused
+- **Tonight's biggest win: the sequential clone.** Once a worker already holds enough unused
   parallel opportunities, deeper calls run the original sequential method at full speed.
-  Compiled N-Queens went from 1,659 ms to 171 ms, compiled fib from 96 to 41 ms.
+  Compiled N-Queens went from 1,659 ms to 149 ms (plain loop) and 57 ms (bitmask loop);
+  compiled fib from 96 to 51 ms.
 
 ## What was built
 
@@ -67,8 +70,9 @@ The VM is noisy: repeat runs differ by up to about 15%.
    and adds `@Parallel`; at compile time AsyncPlus generates a parallel twin of the method.
    See "The compiler step" below.
 
-9. **The sequential clone and a depth limit.** A worker keeps at most 8 unpromoted
-   opportunities (`-Dasyncplus.deep`). Below that, compiled code calls the original method
+9. **The sequential clone and a depth limit.** A worker keeps a reserve of unpromoted
+   opportunities: 8, where a running loop counts as 2 because it can be split again and again
+   (`-Dasyncplus.deep`). Below that, compiled code calls the original method
    and hand-written `Par` calls run as plain calls, while still counting down to the next
    "is anyone hungry?" check. A stolen task starts at depth 0 again, so every core gets its
    own budget of opportunities.
@@ -121,31 +125,38 @@ uses one core. The expert versions scaled by about the same factors as AsyncPlus
 
 The problems are written with **no cutoffs**: every recursive call is a parallel opportunity.
 "Typical" is a fixed pool of 16 threads with a coarse split, the way most Java code is written.
-"Expert" is fork/join with a hand-tuned sequential cutoff. All rows are from the final run
-(`results/fine/fine_{1,2,4}cores.csv`), each (problem, style) in its own JVM.
+"Expert" is fork/join with a hand-tuned sequential cutoff. The VM became noisy during the night
+(the same run could differ by 2×), so the headline numbers are medians of 3 interleaved
+repeats, each (problem, style) in its own JVM (`scripts/run_headline.sh`,
+`results/fine/headline_{1,2,4}cores.csv`). The full matrix of every style, one run each, is in
+`results/fine/fine_{1,2,4}cores.csv`.
 
-| Problem | Sequential | Typical (16 threads) | Expert fork/join | Fork/join, no cutoff | AsyncPlus `Par` by hand | **AsyncPlus compiled from plain code** |
-|---|---|---|---|---|---|---|
-| Interpreter, 8M-node syntax tree | 98 | 50 | 31 | 146 | 37 | **31** (written with locals), 35 |
-| Mergesort 8M ints | 984 | 346 | **331** | 416 | 386 | 365 |
-| fib(38), zero work per call | 131 | 50 | **40** | 664 | 56 | **41** |
-| N-Queens 14 | 191 | 60 | **57** | 197 | 108 | 171 (plain loop version: 505 sequential) |
+| Problem | Sequential | Typical (16 threads) | Expert fork/join | AsyncPlus `Par` by hand | **AsyncPlus compiled from plain code** |
+|---|---|---|---|---|---|
+| Interpreter, 8M-node syntax tree | 130 | 54 | 42 | 43 | **38** |
+| N-Queens 14, bitmask loop | 200 | 58 | 57 | 111 | **57** |
+| fib(38), zero work per call | 145 | **44** | 45 | 60 | 51 |
+| Mergesort 8M ints | 996 | **354** | 390 | 415 | 400 |
+| N-Queens 14, plain column loop | 542 | | | | 149 |
 
-N-Queens needs a note. The sequential, typical and expert versions use a bit trick to visit
-only the free columns. The compiled version starts from the loop a developer writes first,
-which tries every column and is 2.6× slower sequentially (505 ms). Against its own
-sequential code the compiled version is 3.0× faster at 4 cores.
+Fork/join without a cutoff, for reference: interpreter 168, N-Queens 229, fib 708, mergesort
+464 ms (full matrix).
 
-**Single core**, relative to the same code run sequentially: compiled mergesort 1.12×,
-interpreter 1.19×, N-Queens 1.23×, fib 1.25×. Before the sequential clone, fib was 2.2× and
-compiled N-Queens 11×. For comparison, Cilk-5's published overhead on fib is 3.6× (Frigo,
-Leiserson and Randall, PLDI 1998), on different hardware, so this is an indication, not a
-head-to-head result. Fork/join without a cutoff pays 1.4–17× (fib: 17×).
+The plain column loop tries every column and is 2.7× slower than the bitmask loop even
+sequentially; the compiled version of it is 3.6× faster than its own sequential code.
 
-**Scaling** of the compiled code from 1 to 4 cores: fib 4.0×, N-Queens 3.8×, interpreter
-3.7×, mergesort 3.3×.
+**Single core**, compiled code relative to sequential (medians of 3): N-Queens 1.21×,
+mergesort 1.37×, fib 1.40×, interpreter 1.42×. Earlier single runs measured 1.1–1.25×, so
+treat these as upper bounds on this noisy VM. Before the sequential clone, compiled fib cost
+2.2× and compiled N-Queens 11×. For comparison, Cilk-5's published overhead on fib is 3.6×
+(Frigo, Leiserson and Randall, PLDI 1998), on different hardware, so this is an indication,
+not a head-to-head result. Fork/join without a cutoff pays 1.4–17× (fib: 17×).
 
-What the thread measurement shows (mean busy threads of 4 at 4 cores, earlier run):
+**Scaling** of the compiled code from 1 to 4 cores: N-Queens 4.1×, interpreter 4.0×,
+fib 3.9×, mergesort 3.6×.
+
+What the thread measurement shows (mean busy threads of 4 at 4 cores, an earlier run;
+the final run shows the same pattern, for example interpreter typical 2.00 vs compiled 3.96):
 
 | Problem | Typical (16 threads) | AsyncPlus |
 |---|---|---|
@@ -158,7 +169,7 @@ AsyncPlus keeps them busy because work is split wherever and whenever a core is 
 16-thread program can never use more than 16 cores; AsyncPlus has no such ceiling.
 
 **From the old AsyncPlus expressions to `Par`:** fib(38) went from about 27 s (one expression
-per call, scaled from fib(22)) to 41 ms compiled, roughly 650× faster. The expression engine
+per call, scaled from fib(22)) to about 50 ms compiled, roughly 500× faster. The expression engine
 is still the right tool for I/O and dataflow (the spreadsheet), not for per-call parallelism.
 
 ## The compiler step: plain Java in, parallel Java out
@@ -211,7 +222,7 @@ public static long queens(int n, int row, int cols, int d1, int d2) {
 }
 ```
 
-It recognises five patterns:
+It recognises six patterns:
 
 1. `f(x) OP g(y)`, using the allocation-free form when both calls are the same method.
 2. A call whose arguments include two `@Parallel` calls, such as `apply(op, eval(l), eval(r))`.
@@ -220,6 +231,24 @@ It recognises five patterns:
    not read `a`. Works for any type.
 5. A counting or summing loop, `for (int i = A; i < B; i++) { locals; [if (C)] acc += E; }`,
    which becomes one `Par.sumLong` that splits itself while it runs.
+6. A `while` loop that walks some state and sums a `@Parallel` call that does not read that
+   state, such as the bitmask loop below. The walk runs first, sequentially, recording each
+   iteration's locals; then every iteration runs through one `Par.sumLong`.
+
+```java
+@Parallel
+public static long queensBits(int n, int row, int cols, int d1, int d2) {
+    if (row == n) return 1;
+    long count = 0;
+    int avail = ~(cols | d1 | d2) & ((1 << n) - 1);
+    while (avail != 0) {
+        int bit = avail & -avail;
+        avail -= bit;
+        count += queensBits(n, row + 1, cols | bit, (d1 | bit) << 1, (d2 | bit) >>> 1);
+    }
+    return count;
+}
+```
 
 The contract is the dissertation's: annotated code must not write shared state.
 
@@ -227,7 +256,8 @@ The contract is the dissertation's: annotated code must not write shared state.
 
 | Change | Before | After |
 |---|---|---|
-| Sequential clone in compiled code (`Par.deep()`) | compiled queens 1,659 ms, fib 96 ms | 171 ms, 41 ms |
+| Sequential clone in compiled code (`Par.deep()`) | compiled queens 1,659 ms, fib 96 ms | 149 ms, 41–51 ms |
+| Loops count double in the depth limit | compiled bitmask queens 79 ms | 51–57 ms |
 | Same depth limit for hand-written `Par` | fib 221 ms, interpreter 70 ms | 135 ms, 45 ms |
 | In-place loop splitting for `Par.sumLong` | compiled queens 1-core 5,626 ms | 648 ms (with the clone) |
 | Allocation-free `bothLong(g, x, y, f)` | fib 234 ms | 78 ms |
@@ -240,9 +270,15 @@ The contract is the dissertation's: annotated code must not write shared state.
 Tried and dropped: "split the current call when the deque is empty" (lazy binary splitting
 without a latent stack) was 10–80× slower than promoting the oldest opportunity, because it
 forks tiny tasks deep in the recursion. That result supports the oldest-first design. The
-depth limit was tuned on the 4 problems: 4, 6, 8 and 12 were tried; 12 left compiled
-N-Queens at 500 ms, and 4 to 8 were within noise of each other, so 8 was kept for more
-headroom on big machines.
+depth limit was tuned on the problems with interleaved A/B runs: binary recursion was
+fastest with 8 opportunities in reserve (fib 42 vs 54 ms with 6) and loops with 4–6
+(bitmask N-Queens 59 vs 79 ms with 8), hence "loops count double".
+
+**Robustness check, more workers than cores.** With 32 workers on 4 cores (8× oversubscribed,
+as in a container that reports more CPUs than it gets) and a simulated 8-socket layout,
+compiled interpreter and mergesort stayed at 31 and 387 ms, and fib at 67 ms. N-Queens
+slowed to 290 ms because idle-but-descheduled workers keep asking for work. (Measured
+before loops counted double.)
 
 ## What changed on the way (all measured)
 
@@ -278,8 +314,8 @@ forks tiny tasks deep in the recursion. That result supports the oldest-first de
   are tested for correctness with a simulated 2-socket layout, but not measured. Running
   `scripts/cloud_run.sh` on, for example, an AWS c7a.48xlarge (192 cores) or a u7inh
   (16 sockets, 1,920 vCPUs) answers the many-core question. It needs a cloud account.
-- **More compiler-step patterns**: `while` loops, loops that build a collection, and more than
-  two independent locals at once. It also needs a check of the "no shared writes" contract at
+- **More compiler-step patterns**: instance methods (today only static methods), loops that
+  build a collection, and more than two independent locals at once. It also needs a check of the "no shared writes" contract at
   compile time, which needs type attribution (a javac plugin rather than an annotation
   processor).
 - **Jackson parsing** is limited by finding split points sequentially; a parallel structural
@@ -292,4 +328,4 @@ forks tiny tasks deep in the recursion. That result supports the oldest-first de
 - Fine-grained benchmark: `fairbench/.../fine/`, results in `results/fine/fine_{1,2,4}cores.csv`.
 - Showcase: `showcase/`, results in `results/showcase/showcase_{2,4}cores.csv`.
 - Compiler step: `asyncplus-processor/`, example input `fairbench/.../fine/Plain.java`.
-- Scripts: `scripts/run_fine.sh`, `scripts/run_showcase.sh`, `scripts/cloud_run.sh`.
+- Scripts: `scripts/run_fine.sh`, `scripts/run_headline.sh` (+ `headline_summary.py`), `scripts/run_showcase.sh`, `scripts/cloud_run.sh`.
