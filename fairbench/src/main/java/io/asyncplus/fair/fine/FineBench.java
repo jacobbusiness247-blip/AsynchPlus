@@ -61,6 +61,11 @@ public final class FineBench {
                 time(cores, "fib", "ASYNCPLUS_PAR_DIRECT", () -> Par.run(() -> Problems.fibPar(n)), expect,
                         Par::tasksCreated, Par::resetTasksCreated);
             }
+            if (want("ASYNCPLUS_COMPILED")) {
+                Par.setPolicy(Par.Policy.LAZY);
+                time(cores, "fib", "ASYNCPLUS_COMPILED", () -> Par.run(() -> PlainPar.fib(n)), expect,
+                        Par::tasksCreated, Par::resetTasksCreated);
+            }
             if (want("ASYNCPLUS_EXPR_SCALED")) exprFib(cores, n);
         }
         if (ONLY.isEmpty() || ONLY.contains("queens")) {
@@ -86,6 +91,11 @@ public final class FineBench {
                 time(cores, "interpreter", "ASYNCPLUS_PAR_DIRECT", () -> Par.run(() -> Problems.evalPar(tree)), expect,
                         Par::tasksCreated, Par::resetTasksCreated);
             }
+            if (want("ASYNCPLUS_COMPILED")) {
+                Par.setPolicy(Par.Policy.LAZY);
+                time(cores, "interpreter", "ASYNCPLUS_COMPILED", () -> Par.run(() -> PlainPar.eval(tree)), expect,
+                        Par::tasksCreated, Par::resetTasksCreated);
+            }
             if (want("ASYNCPLUS_EXPR_SCALED")) exprAst(cores);
         }
         if (ONLY.isEmpty() || ONLY.contains("sort")) {
@@ -100,6 +110,17 @@ public final class FineBench {
                 Problems.sortSeq(work, tmp, 0, SORT_N);
                 return (long) Arrays.hashCode(work);
             }, expect, () -> 0, () -> { });
+            if (want("ASYNCPLUS_COMPILED")) {
+                Par.setPolicy(Par.Policy.LAZY);
+                time(cores, "mergesort", "ASYNCPLUS_COMPILED", () -> {
+                    System.arraycopy(data, 0, work, 0, SORT_N);
+                    Par.run(() -> {
+                        PlainPar.sort(work, tmp, 0, SORT_N);
+                        return null;
+                    });
+                    return (long) Arrays.hashCode(work);
+                }, expect, Par::tasksCreated, Par::resetTasksCreated);
+            }
             for (Style s : styles(typ, expert, naive, none, lazy, beat, split, eager, fjLazy)) {
                 int cutoff = s == typ ? SORT_N / 16 : s == expert ? 8192 : 0;
                 run(cores, "mergesort", s, () -> {

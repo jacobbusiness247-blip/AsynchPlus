@@ -30,3 +30,6 @@ cores,problem,style,median_ms,min_ms,tasks_created,peak_busy_threads,mean_busy_t
 4,mergesort,ASYNCPLUS_PAR_NONE,1107.4,1043.8,0,2,1.00,3,ok
 4,mergesort,ASYNCPLUS_PAR_LAZY,413.5,396.4,22,4,3.14,5,ok
 4,mergesort,ASYNCPLUS_PAR_HEARTBEAT,385.2,358.7,18668,4,3.20,5,ok
+4,fib,ASYNCPLUS_COMPILED,96.4,79.0,36,5,3.79,5,ok
+4,interpreter,ASYNCPLUS_COMPILED,37.3,35.7,56,4,3.68,5,ok
+4,mergesort,ASYNCPLUS_COMPILED,371.6,358.7,38,4,3.19,5,ok
