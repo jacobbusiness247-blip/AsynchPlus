@@ -2,14 +2,16 @@
 
 Branch `feature/fine-grained`. Machine: 4-core cloud VM, OpenJDK 21. Every number below is a
 median of 5 timed runs after 2 warm-up runs, with each (problem, style) in its own JVM.
-The VM is noisy: repeat runs differ by up to about 15%.
+The VM is noisy: early in the night repeat runs differed by up to about 15%, later by up to
+2×, so the fine-grained headline table uses the median of 3 interleaved repeats.
 
 ## The short version
 
 - **Write plain Java, get parallel Java.** Mark a method `@Parallel` and the compiler step
-  generates a parallel twin. On the four fine-grained problems, the compiled plain code now
-  matches or beats hand-tuned expert fork/join at 4 cores (median of 3 interleaved runs):
-  interpreter 38 vs 42 ms, N-Queens 57 vs 57 ms, fib 51 vs 45 ms, mergesort 400 vs 390 ms.
+  generates a parallel twin. On the four fine-grained problems, the compiled plain code is
+  now as fast as hand-tuned expert fork/join at 4 cores, within this VM's noise (median of 3
+  interleaved runs): interpreter 38 vs 42 ms, N-Queens 57 vs 57 ms, mergesort 400 vs 390 ms,
+  fib 51 vs 45 ms.
   Every one is 2.5–3.9× faster than sequential, with no thresholds, pools or threads in the
   source.
 - **Real libraries are 1.6–5× faster than typical Java at 4 cores** (gzip, Jackson, a
@@ -114,10 +116,10 @@ code splits inside the big customers too and keeps 3.8 cores busy. The sequentia
 240 ms on 1 core but 398 ms in the 4-core run on this noisy VM, hence the range. On 1 core the
 compiled code costs 1.3–1.8× the sequential walk, because the work per node is tiny.
 
-Typical Java uses one core: peak 1 busy thread in every typical row. Expert Java and AsyncPlus
-both keep all 4 cores busy (peak 4; mean 2.3–4.0, lowest for Lucene indexing, where
-Lucene's own flushing limits it). AsyncPlus ties or beats the expert version
-in every row but one (Jackson read, 10% slower, within this VM's noise), with much less code.
+Typical Java uses one core: peak 1 busy thread in every typical row. In the first six rows,
+expert Java and AsyncPlus both keep all 4 cores busy (peak 4; mean 2.3–4.0, lowest for Lucene
+indexing, where Lucene's own flushing limits it). In those rows AsyncPlus ties or beats the expert
+version in every row but one (Jackson read, 10% slower, within this VM's noise), with much less code.
 These are lines in the method that does the work:
 
 | Task | Expert Java | AsyncPlus |
@@ -303,21 +305,6 @@ as in a container that reports more CPUs than it gets) and a simulated 8-socket 
 compiled interpreter and mergesort stayed at 31 and 387 ms, and fib at 67 ms. N-Queens
 slowed to 290 ms because idle-but-descheduled workers keep asking for work. (Measured
 before loops counted double.)
-
-## What changed on the way (all measured)
-
-| Change | Before | After |
-|---|---|---|
-| Allocation-free `bothLong(g, x, y, f)` | fib 234 ms | 78 ms |
-| Skip storing the same function in the same latent slot | fib 1-core 572 ms | 293 ms |
-| CPU pool sized to all cores, not the JDK common pool | gzip 1,291 ms (3 cores busy) | 850 ms (4) |
-| Lazy cancellation registration, inline continuations, one-step `shared()` | spreadsheet 86 ms | 64–68 ms |
-| A worker waiting on a thief counts as hungry | fib at 2 cores 812 ms | 549 ms |
-| One JVM per style (methodology) | later styles up to 2× slower from JIT profile pollution | fair timings |
-
-Tried and dropped: "split the current call when the deque is empty" (lazy binary splitting
-without a latent stack) was 10–80× slower than promoting the oldest opportunity, because it
-forks tiny tasks deep in the recursion. That result supports the oldest-first design.
 
 ## Where AsyncPlus wins, and where it can't
 
