@@ -13,7 +13,34 @@ import java.util.concurrent.ScheduledThreadPoolExecutor;
  */
 public final class AsyncRuntime {
     private static volatile ExecutorService io = Executors.newVirtualThreadPerTaskExecutor();
-    private static volatile ExecutorService cpu = ForkJoinPool.commonPool();
+    /**
+     * CPU leaves run on a dedicated pool with one worker per available processor. (The JDK's
+     * common pool keeps one processor back for the calling thread, so with it AsyncPlus used
+     * only 3 of 4 cores while the caller sat blocked waiting for the result.)
+     */
+    private static volatile ExecutorService cpu = new ForkJoinPool(Runtime.getRuntime().availableProcessors(),
+            CpuWorker::new, null, true);
+
+    /** A CPU pool worker; tracks how deeply CPU leaves are running inline on it. */
+    static final class CpuWorker extends java.util.concurrent.ForkJoinWorkerThread {
+        int inlineDepth;
+
+        CpuWorker(ForkJoinPool pool) {
+            super(pool);
+        }
+    }
+
+    /** Max nesting of inline CPU leaves on one thread (each completion can trigger the next). */
+    static final int MAX_INLINE_DEPTH = 32;
+
+    /**
+     * The current thread if it is a worker of the current CPU pool with room to run a CPU
+     * leaf inline, otherwise null.
+     */
+    static CpuWorker inlineWorker() {
+        return Thread.currentThread() instanceof CpuWorker w && w.getPool() == cpu
+                && w.inlineDepth < MAX_INLINE_DEPTH ? w : null;
+    }
     private static final ScheduledExecutorService TIMERS = newTimers();
 
     private AsyncRuntime() {
@@ -34,7 +61,7 @@ public final class AsyncRuntime {
         return io;
     }
 
-    /** Executor for CPU-bound leaves (default: the common ForkJoin pool). */
+    /** Executor for CPU-bound leaves (default: a ForkJoin pool with one worker per processor). */
     public static ExecutorService cpu() {
         return cpu;
     }

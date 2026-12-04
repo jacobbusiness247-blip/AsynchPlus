@@ -1,0 +1,4 @@
+cores,problem,style,median_ms,min_ms,peak_busy_threads,mean_busy_threads,threads_that_worked,check,notes
+1,json tree fingerprint, 200000 orders, skewed,TYPICAL_RECURSIVE,299.8,240.7,1,0.99,1,ok,
+1,json tree fingerprint, 200000 orders, skewed,EXPERT_PARALLEL_STREAM_TOP_LEVEL,283.7,260.0,1,0.98,2,ok,
+1,json tree fingerprint, 200000 orders, skewed,ASYNCPLUS_COMPILED,293.8,232.5,1,0.98,1,ok,plain recursive code + @Parallel

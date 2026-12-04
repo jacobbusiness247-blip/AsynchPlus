@@ -11,9 +11,11 @@
 
   <modules>
     <module>asyncplus-core</module>
+    <module>asyncplus-processor</module>
     <module>projects</module>
     <module>benchmarks</module>
     <module>fairbench</module>
+    <module>showcase</module>
   </modules>
 
   <properties>

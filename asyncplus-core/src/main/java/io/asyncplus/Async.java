@@ -43,7 +43,7 @@ public final class Async {
 
     /** Literal Expression: produces {@code value} without running any task. */
     public static <T> Expr<T> of(T value) {
-        return new Expr<>(ctx -> CompletableFuture.completedFuture(value));
+        return new Expr<>(ctx -> CompletableFuture.completedFuture(value), ctx -> value);
     }
 
     /** A leaf that runs {@code supplier} on a virtual thread (blocking calls are fine). */
@@ -71,7 +71,7 @@ public final class Async {
 
     /** Builds the expression only when it is evaluated (for recursive or large trees). */
     public static <T> Expr<T> defer(Supplier<Expr<T>> builder) {
-        return new Expr<>(ctx -> builder.get().eval(ctx));
+        return new Expr<>(ctx -> builder.get().eval(ctx), ctx -> builder.get().evalSync(ctx));
     }
 
     /** Timer: produces {@code value} after {@code delay}, without holding a thread. */
@@ -101,7 +101,8 @@ public final class Async {
     @SuppressWarnings("unchecked")
     public static <A, B, R> Expr<R> combine(Expr<A> a, Expr<B> b, BiFunction<? super A, ? super B, ? extends R> f) {
         return new Expr<>(ctx -> Eval.<Object>parList(ctx, List.of(a, b))
-                .thenApply(l -> f.apply((A) l.get(0), (B) l.get(1))));
+                .thenApply(l -> f.apply((A) l.get(0), (B) l.get(1))),
+                a.isSync() || b.isSync() ? ctx -> Par.both(() -> a.evalSync(ctx), () -> b.evalSync(ctx), f) : null);
     }
 
     @FunctionalInterface

@@ -31,24 +31,69 @@ public final class Expr<T> {
         CompletableFuture<T> eval(Ctx ctx);
     }
 
+    /**
+     * Direct evaluation for pure CPU expressions (values, CPU leaves, combine, map, then, defer):
+     * computes the value on the calling {@link Par} worker, with operands as {@link Par}
+     * parallel opportunities instead of futures. An expression without one is evaluated the
+     * normal way and waited for, so mixing in I/O, timers or races stays correct.
+     */
+    @FunctionalInterface
+    interface Sync<T> {
+        T get(Ctx ctx);
+    }
+
     private final Node<T> node;
     private final ThrowingSupplier<T> leaf;
     private final boolean cpu;
     private final String label;
+    private final Sync<T> sync;
 
     Expr(Node<T> node) {
-        this(node, null, false, null);
+        this(node, null, false, null, null);
     }
 
-    private Expr(Node<T> node, ThrowingSupplier<T> leaf, boolean cpu, String label) {
+    Expr(Node<T> node, Sync<T> sync) {
+        this(node, null, false, null, sync);
+    }
+
+    private Expr(Node<T> node, ThrowingSupplier<T> leaf, boolean cpu, String label, Sync<T> sync) {
         this.node = node;
         this.leaf = leaf;
         this.cpu = cpu;
         this.label = label;
+        this.sync = sync;
     }
 
     static <T> Expr<T> leaf(ThrowingSupplier<T> supplier, boolean cpu) {
-        return new Expr<>(ctx -> Eval.runLeaf(ctx, supplier, cpu), supplier, cpu, null);
+        Sync<T> sync = cpu ? ctx -> {
+            try {
+                return supplier.get();
+            } catch (Exception e) {
+                throw Eval.rethrow(e);
+            }
+        } : null;
+        return new Expr<>(ctx -> Eval.runLeaf(ctx, supplier, cpu), supplier, cpu, null, sync);
+    }
+
+    boolean isSync() {
+        return sync != null;
+    }
+
+    /** The value, computed directly when possible; otherwise evaluated and waited for. */
+    T evalSync(Ctx ctx) {
+        if (sync != null) {
+            return sync.get(ctx);
+        }
+        try {
+            return eval(ctx).join();
+        } catch (CompletionException | CancellationException e) {
+            throw Eval.rethrow(e instanceof CompletionException && e.getCause() != null ? e.getCause() : e);
+        }
+    }
+
+    /** The supplier if this expression is a CPU leaf, else null. */
+    ThrowingSupplier<T> cpuLeaf() {
+        return cpu ? leaf : null;
     }
 
     /** Evaluates this expression in a context; never throws, failures go into the future. */
@@ -67,10 +112,28 @@ public final class Expr<T> {
     // ------------------------------------------------------------------ running
 
     /**
+     * Opt-in, {@code -Dasyncplus.exprDirect=true}: {@link #run()} evaluates CPU-only expression
+     * programs (values, CPU leaves, combine, map, then, defer) directly on the {@link Par}
+     * workers, 3.7–4.8× faster on fine-grained recursion. Off by default: an I/O leaf reached
+     * through {@code defer} blocks a worker, so independent I/O inside such a program may run
+     * one after another instead of at the same time.
+     */
+    static final boolean DIRECT = Boolean.getBoolean("asyncplus.exprDirect");
+
+    /**
      * Evaluates the expression and waits for its value. Checked exceptions thrown by
      * leaves are rethrown wrapped in {@link AsyncException}; unchecked ones as they are.
      */
     public T run() {
+        if (sync != null && DIRECT) {
+            // a pure CPU expression: evaluate it directly on the Par workers
+            Ctx root = Ctx.root();
+            try {
+                return Par.run(() -> evalSync(root));
+            } finally {
+                root.cancel(); // anything asynchronous inside it is stopped, as before
+            }
+        }
         CompletableFuture<T> f = runAsync();
         try {
             return f.get();
@@ -119,13 +182,17 @@ public final class Expr<T> {
     public Expr<T> shared() {
         Object key = new Object();
         return new Expr<>(ctx -> {
+            // one map operation decides the owner; the owner evaluates in the evaluation's
+            // root context so that cancelling one reader does not cancel the shared value
+            CompletableFuture<T> mine = new CompletableFuture<>();
             @SuppressWarnings("unchecked")
-            CompletableFuture<T> f = (CompletableFuture<T>) ctx.vars.shared()
-                    .computeIfAbsent(key, k -> new CompletableFuture<T>());
-            if (!f.isDone() && ctx.vars.claim(key)) {
-                Ctx owner = ctx.evaluationRoot().child();
-                eval(owner).whenComplete((v, e) -> {
-                    owner.release();
+            CompletableFuture<T> prev = (CompletableFuture<T>) ctx.vars.shared().putIfAbsent(key, mine);
+            if (prev != null) {
+                return prev;
+            }
+            CompletableFuture<T> f = mine;
+            {
+                eval(ctx.evaluationRoot()).whenComplete((v, e) -> {
                     if (e == null) {
                         f.complete(v);
                     } else {
@@ -139,17 +206,22 @@ public final class Expr<T> {
 
     /** Applies a function to the value (the function should be cheap; use {@link #then} for heavy work). */
     public <R> Expr<R> map(Function<? super T, ? extends R> f) {
-        return new Expr<>(ctx -> eval(ctx).thenApply(f));
+        return new Expr<>(ctx -> eval(ctx).thenApply(f), sync == null ? null : ctx -> f.apply(evalSync(ctx)));
     }
 
     /** Uses the value to choose the next expression, then evaluates it (sequential composition). */
     public <R> Expr<R> then(Function<? super T, Expr<R>> next) {
-        return new Expr<>(ctx -> eval(ctx).thenCompose(v -> next.apply(v).eval(ctx)));
+        return new Expr<>(ctx -> eval(ctx).thenCompose(v -> Eval.evalInlineIfLeaf(next.apply(v), ctx)),
+                sync == null ? null : ctx -> next.apply(evalSync(ctx)).evalSync(ctx));
     }
 
     /** Evaluates this expression, discards its value, then evaluates {@code next}. */
     public <R> Expr<R> andThen(Expr<R> next) {
-        return new Expr<>(ctx -> eval(ctx).thenCompose(v -> next.eval(ctx)));
+        return new Expr<>(ctx -> eval(ctx).thenCompose(v -> Eval.evalInlineIfLeaf(next, ctx)),
+                sync == null ? null : ctx -> {
+                    evalSync(ctx);
+                    return next.evalSync(ctx);
+                });
     }
 
     /** Concurrent pair operator {@code |~|}: whichever of the two produces a value first wins. */
@@ -226,7 +298,7 @@ public final class Expr<T> {
 
     /** Gives the expression a name for diagnostics. */
     public Expr<T> named(String name) {
-        return new Expr<>(node, leaf, cpu, name);
+        return new Expr<>(node, leaf, cpu, name, sync);
     }
 
     @Override

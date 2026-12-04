@@ -37,6 +37,31 @@ final class Eval {
         return new AsyncException(t);
     }
 
+    /**
+     * Evaluates {@code e}; if it is a CPU leaf and this thread is a CPU worker, runs it right
+     * here instead of handing it to the pool (work-first: used for a continuation, which has
+     * nothing else to do, and for the last child of a parallel list).
+     */
+    static <T> CompletableFuture<T> evalInlineIfLeaf(Expr<T> e, Ctx ctx) {
+        ThrowingSupplier<T> leaf = e.cpuLeaf();
+        AsyncRuntime.CpuWorker w;
+        if (leaf == null || (w = AsyncRuntime.inlineWorker()) == null) {
+            return e.eval(ctx);
+        }
+        if (ctx.isCancelled()) {
+            return CompletableFuture.failedFuture(new CancellationException("cancelled"));
+        }
+        w.inlineDepth++;
+        try {
+            return CompletableFuture.completedFuture(leaf.get());
+        } catch (Throwable t) {
+            return CompletableFuture.failedFuture(t);
+        } finally {
+            w.inlineDepth--;
+            Thread.interrupted();
+        }
+    }
+
     /** Runs a leaf on an executor; cancelling the context interrupts the running leaf. */
     static <T> CompletableFuture<T> runLeaf(Ctx ctx, ThrowingSupplier<T> supplier, boolean onCpu) {
         CompletableFuture<T> f = new CompletableFuture<>();
@@ -106,7 +131,8 @@ final class Eval {
         CompletableFuture<List<T>> out = new CompletableFuture<>();
         for (int i = 0; i < n; i++) {
             int idx = i;
-            exprs.get(i).eval(c).whenComplete((v, e) -> {
+            Expr<? extends T> x = exprs.get(i);
+            (i == n - 1 ? evalInlineIfLeaf(x, c) : x.eval(c)).whenComplete((v, e) -> {
                 if (e != null) {
                     if (out.completeExceptionally(unwrap(e))) {
                         c.cancel();
