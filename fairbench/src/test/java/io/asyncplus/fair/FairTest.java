@@ -68,7 +68,10 @@ class FairTest {
     }
 
     Stream<Bank> banks() {
-        return Styles.banks().stream();
+        return Stream.concat(Styles.banks().stream(), Stream.of(
+                new io.asyncplus.fair.bank.AsyncPlusAtomicBank(16),
+                new io.asyncplus.fair.bank.AsyncPlusParForBank(0),
+                new io.asyncplus.fair.bank.AsyncPlusParForBank(7)));
     }
 
     @ParameterizedTest
