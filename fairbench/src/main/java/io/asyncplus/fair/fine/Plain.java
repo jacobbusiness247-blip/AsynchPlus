@@ -94,4 +94,20 @@ public final class Plain {
         String r = show(n.right);
         return "(" + l + " " + n.op + " " + r + ")";
     }
+
+    /** N-Queens the way a tuned sequential version is written: visit only the free columns. */
+    @Parallel
+    public static long queensBits(int n, int row, int cols, int d1, int d2) {
+        if (row == n) {
+            return 1;
+        }
+        long count = 0;
+        int avail = ~(cols | d1 | d2) & ((1 << n) - 1);
+        while (avail != 0) {
+            int bit = avail & -avail;
+            avail -= bit;
+            count += queensBits(n, row + 1, cols | bit, (d1 | bit) << 1, (d2 | bit) >>> 1);
+        }
+        return count;
+    }
 }

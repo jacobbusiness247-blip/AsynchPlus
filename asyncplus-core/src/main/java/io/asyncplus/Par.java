@@ -286,7 +286,8 @@ public final class Par {
      * sequential subtree to finish before an older opportunity is promoted for it.
      */
     private static boolean isDeep(Worker w) {
-        if (w.top - w.oldest < DEEP) {
+        int d = w.top - w.oldest;
+        if (d < DEEP && (d < DEEP / 2 || weight(w) < DEEP)) {
             return false;
         }
         if (--w.countdown <= 0) {
@@ -294,9 +295,27 @@ public final class Par {
             Policy p = policy;
             if (p != Policy.NONE) {
                 maybePromote(w, p);
+                return weight(w) >= DEEP;
             }
         }
-        return w.top - w.oldest >= DEEP;
+        return true;
+    }
+
+    /**
+     * How much parallelism the worker holds in reserve: one per unpromoted opportunity, two for
+     * a running loop, which can be split again and again. Measured: binary recursion wants 8
+     * frames in reserve, loops 4.
+     */
+    private static int weight(Worker w) {
+        int top = w.top;
+        int d = top - w.oldest;
+        byte[] kind = w.kind;
+        for (int i = w.oldest; i < top; i++) {
+            if (kind[i] == 3) {
+                d++;
+            }
+        }
+        return d;
     }
 
     public static long sumLong(int lo, int hi, IntToLongFunction body) {

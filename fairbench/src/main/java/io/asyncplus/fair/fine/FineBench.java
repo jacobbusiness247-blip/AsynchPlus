@@ -80,6 +80,12 @@ public final class FineBench {
                 time(cores, "queens", "ASYNCPLUS_COMPILED", () -> Par.run(() -> PlainPar.queens(n, 0, 0, 0, 0)), expect,
                         Par::tasksCreated, Par::resetTasksCreated);
             }
+            if (want("ASYNCPLUS_COMPILED_BITS")) {
+                // the tuned bitmask loop (same code as SEQUENTIAL) marked @Parallel
+                Par.setPolicy(Par.Policy.LAZY);
+                time(cores, "queens", "ASYNCPLUS_COMPILED_BITS", () -> Par.run(() -> PlainPar.queensBits(n, 0, 0, 0, 0)), expect,
+                        Par::tasksCreated, Par::resetTasksCreated);
+            }
             if (want("TYPICAL_PARALLEL_STREAM")) time(cores, "queens", "TYPICAL_PARALLEL_STREAM", () -> Problems.queensTopLevelStream(n), expect, () -> 0, () -> { });
             for (Style s : styles(typ, expert, naive, none, lazy, beat, split, eager, fjLazy)) {
                 int cutoffRow = s == typ ? 1 : s == expert ? 4 : 0;

@@ -11,6 +11,7 @@ import com.sun.source.tree.ForLoopTree;
 import com.sun.source.tree.IfTree;
 import com.sun.source.tree.UnaryTree;
 import com.sun.source.tree.VariableTree;
+import com.sun.source.tree.WhileLoopTree;
 import com.sun.source.tree.IdentifierTree;
 import com.sun.source.tree.ImportTree;
 import com.sun.source.tree.MethodInvocationTree;
@@ -447,6 +448,98 @@ public final class ParallelProcessor extends AbstractProcessor {
             String result = guard == null ? value : "(" + guard + ") ? " + value + " : 0L";
             return acc.getName() + " += io.asyncplus.Par.sumLong(" + text(init.getInitializer()) + ", "
                     + text(cond.getRightOperand()) + ", " + i + " -> { " + locals + "return " + result + "; });";
+        }
+
+        /**
+         * {@code while (C) { T x = ..; v -= ..; acc += E; }}: a loop whose header statements walk
+         * some state (here {@code v}) and whose last statement adds up a {@code @Parallel} call
+         * that does not read that state. The walk runs first, sequentially, recording each
+         * iteration's locals; then all iterations run as one self-splitting {@code Par.sumLong}.
+         * The classic bitmask loop {@code while (avail != 0) { int bit = avail & -avail; ... }}
+         * has this shape.
+         */
+        @Override
+        public Void visitWhileLoop(WhileLoopTree t, Void v) {
+            String repl = whileRewrite(t);
+            if (repl == null) {
+                return super.visitWhileLoop(t, v);
+            }
+            edits.add(new Edit(pos.getStartPosition(cu, t), pos.getEndPosition(cu, t), repl));
+            return null;
+        }
+
+        private String whileRewrite(WhileLoopTree t) {
+            if (!(t.getStatement() instanceof BlockTree b) || b.getStatements().size() < 2) {
+                return null;
+            }
+            List<? extends StatementTree> body = b.getStatements();
+            StatementTree last = body.get(body.size() - 1);
+            if (!(last instanceof ExpressionStatementTree es) || !(es.getExpression() instanceof CompoundAssignmentTree ca)
+                    || ca.getKind() != Tree.Kind.PLUS_ASSIGNMENT || !(ca.getVariable() instanceof IdentifierTree acc)
+                    || assigns(ca.getExpression()) || !callsParallel(ca.getExpression())
+                    || callsParallel(t.getCondition())) {
+                return null;
+            }
+            List<VariableTree> locals = new ArrayList<>();
+            List<String> walked = new ArrayList<>(); // loop state changed by the header statements
+            for (int k = 0; k < body.size() - 1; k++) {
+                StatementTree st = body.get(k);
+                if (callsParallel(st)) {
+                    return null;
+                }
+                if (st instanceof VariableTree local && local.getInitializer() != null
+                        && !"var".equals(text(local.getType()))) {
+                    locals.add(local);
+                } else if (st instanceof ExpressionStatementTree e) {
+                    ExpressionTree x = e.getExpression();
+                    ExpressionTree target = x instanceof AssignmentTree a ? a.getVariable()
+                            : x instanceof CompoundAssignmentTree c ? c.getVariable()
+                            : x instanceof UnaryTree u ? u.getExpression() : null;
+                    if (!(target instanceof IdentifierTree id) || id.getName().contentEquals(acc.getName())) {
+                        return null;
+                    }
+                    walked.add(id.getName().toString());
+                } else {
+                    return null;
+                }
+            }
+            for (String w : walked) {
+                if (mentions(ca.getExpression(), w)) {
+                    return null;
+                }
+            }
+            if (mentions(ca.getExpression(), acc.getName().toString())) {
+                return null;
+            }
+            int n = counter[0]++;
+            String cnt = "n$" + n;
+            StringBuilder pre = new StringBuilder("{ int " + cnt + " = 0; ");
+            StringBuilder record = new StringBuilder();
+            StringBuilder grow = new StringBuilder();
+            StringBuilder freeze = new StringBuilder();
+            StringBuilder unpack = new StringBuilder();
+            for (int k = 0; k < locals.size(); k++) {
+                VariableTree l = locals.get(k);
+                String type = text(l.getType());
+                boolean prim = l.getType().getKind() == Tree.Kind.PRIMITIVE_TYPE;
+                String arr = prim ? type + "[]" : "Object[]";
+                String a = "v" + k + "$" + n;
+                pre.append(arr).append(' ').append(a).append(" = new ").append(prim ? type : "Object").append("[8]; ");
+                grow.append(a).append(" = java.util.Arrays.copyOf(").append(a).append(", ").append(cnt).append(" * 2); ");
+                record.append(a).append('[').append(cnt).append("] = ").append(l.getName()).append("; ");
+                freeze.append("final ").append(arr).append(" f").append(k).append('$').append(n).append(" = ").append(a).append("; ");
+                unpack.append(type).append(' ').append(l.getName()).append(" = ").append(prim ? "" : "(" + type + ") ")
+                        .append('f').append(k).append('$').append(n).append("[j$").append(n).append("]; ");
+            }
+            StringBuilder header = new StringBuilder();
+            for (int k = 0; k < body.size() - 1; k++) {
+                header.append(text(body.get(k))).append(' ');
+            }
+            String grower = locals.isEmpty() ? "" : "if (" + cnt + " == v0$" + n + ".length) { " + grow + "} ";
+            return pre + "while " + text(t.getCondition()) + " { " + header + grower + record + cnt + "++; } "
+                    + freeze + "final int c$" + n + " = " + cnt + "; "
+                    + acc.getName() + " += io.asyncplus.Par.sumLong(0, c$" + n + ", j$" + n + " -> { " + unpack
+                    + "return (long) (" + text(ca.getExpression()) + "); }); }";
         }
 
         /**

@@ -30,6 +30,7 @@ class FineTest {
         });
         assertArrayEquals(expect, data);
         assertEquals(Problems.queensSeq(10, 0, 0, 0, 0), (long) Par.run(() -> PlainPar.queens(10, 0, 0, 0, 0)));
+        assertEquals(Problems.queensSeq(11, 0, 0, 0, 0), (long) Par.run(() -> PlainPar.queensBits(11, 0, 0, 0, 0)));
         assertEquals(io.asyncplus.fair.fine.Plain.queensSeq(10, 0, 0, 0, 0), Problems.queensSeq(10, 0, 0, 0, 0));
     }
 
