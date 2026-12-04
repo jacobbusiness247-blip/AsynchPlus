@@ -7,7 +7,7 @@ import java.util.concurrent.ExecutorService;
 import java.util.zip.GZIPInputStream;
 
 /**
- * Runs the real-library showcases. Usage: java -jar showcase.jar [gzip] [json] [tree] [sheet] [lucene]
+ * Runs the real-library showcases. Usage: java -jar showcase.jar [gzip] [json] [tree] [sheet] [lucene] [gharchive]
  * (default: all). Prints CSV.
  */
 public final class Showcase {
@@ -25,6 +25,9 @@ public final class Showcase {
         }
         if (which.contains("tree")) {
             TreeShowcase.run();
+        }
+        if (which.contains("gharchive")) {
+            GhArchiveShowcase.run();
         }
         if (which.contains("sheet")) {
             SheetShowcase.run();
