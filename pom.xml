@@ -14,6 +14,7 @@
     <module>projects</module>
     <module>benchmarks</module>
     <module>fairbench</module>
+    <module>showcase</module>
   </modules>
 
   <properties>

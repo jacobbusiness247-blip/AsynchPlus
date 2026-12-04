@@ -13,7 +13,13 @@ import java.util.concurrent.ScheduledThreadPoolExecutor;
  */
 public final class AsyncRuntime {
     private static volatile ExecutorService io = Executors.newVirtualThreadPerTaskExecutor();
-    private static volatile ExecutorService cpu = ForkJoinPool.commonPool();
+    /**
+     * CPU leaves run on a dedicated pool with one worker per available processor. (The JDK's
+     * common pool keeps one processor back for the calling thread, so with it AsyncPlus used
+     * only 3 of 4 cores while the caller sat blocked waiting for the result.)
+     */
+    private static volatile ExecutorService cpu = new ForkJoinPool(Runtime.getRuntime().availableProcessors(),
+            ForkJoinPool.defaultForkJoinWorkerThreadFactory, null, true);
     private static final ScheduledExecutorService TIMERS = newTimers();
 
     private AsyncRuntime() {
@@ -34,7 +40,7 @@ public final class AsyncRuntime {
         return io;
     }
 
-    /** Executor for CPU-bound leaves (default: the common ForkJoin pool). */
+    /** Executor for CPU-bound leaves (default: a ForkJoin pool with one worker per processor). */
     public static ExecutorService cpu() {
         return cpu;
     }
