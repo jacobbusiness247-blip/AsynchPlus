@@ -51,7 +51,11 @@ The VM is noisy: repeat runs differ by up to about 15%.
 7. **`scripts/cloud_run.sh`:** one command that runs everything at 1, 2, 4 … up to all cores
    on a large cloud machine.
 
-All 131 tests pass (core 53, projects 36, fair benchmarks 42), including new tests for `Par`
+8. **The compiler step (`asyncplus-processor`).** The developer writes plain sequential Java
+   and adds `@Parallel`; at compile time AsyncPlus generates a parallel twin of the method.
+   See "The compiler step" below.
+
+All 133 tests pass (core 53, projects 36, fair benchmarks 44), including new tests for `Par`
 under every policy, with exceptions, concurrent callers and a simulated 2-socket layout. The
 core 6 fair benchmarks show no slowdown (`results/fair/regression_*`).
 
@@ -124,6 +128,56 @@ proportionally less. Fork/join without a cutoff pays 1.1–16× (fib: 16×).
 faster. The interpreter went from 1,200 ms to
 47 ms.
 
+## The compiler step: plain Java in, parallel Java out
+
+The developer writes ordinary sequential code, with no AsyncPlus calls, no cutoffs and no
+threads:
+
+```java
+@Parallel
+public static long eval(Node n) {
+    return n.op == 0 ? leaf(n.value) : apply(n.op, eval(n.left), eval(n.right));
+}
+
+@Parallel
+public static void sort(int[] a, int[] tmp, int lo, int hi) {
+    if (hi - lo < 2) return;
+    int mid = (lo + hi) >>> 1;
+    sort(a, tmp, lo, mid);
+    sort(a, tmp, mid, hi);
+    merge(a, tmp, lo, mid, hi);
+}
+```
+
+A standard Java annotation processor, which runs inside `javac` with no build-tool plugin,
+generates `PlainPar` with the same methods. Independent calls in it become `Par`
+opportunities, using the allocation-free form where the shape allows:
+
+```java
+public static long eval(Node n) {
+    return n.op == 0 ? leaf(n.value)
+        : Par.bothLong(PlainPar::eval, n.left, n.right, (a, b) -> apply(n.op, a, b));
+}
+```
+
+It recognises three patterns: `f(x) OP g(y)`; a call whose arguments include two calls; and
+two consecutive call statements. The contract is the dissertation's: annotated code must not
+write shared state.
+
+Results at 4 cores (ms). The generated code runs plain sequential source with no changes:
+
+| Problem | Sequential | Typical (16 threads) | Expert fork/join (tuned cutoff) | **Compiled AsyncPlus** |
+|---|---|---|---|---|
+| Interpreter, 8M nodes | 133 | 50 | 50 | **37** |
+| Mergesort 8M | 1,147 | 383 | 382 | **372** |
+| fib(38) | 133 | 51 | **37** | 96 (best run 79) |
+
+On the interpreter, compiled AsyncPlus is 3.6× faster than sequential and 25% faster than
+both the typical and the expert hand-parallelized versions. Its uneven tree is split wherever
+a core is hungry, not at fixed depths or sizes. On mergesort it matches them. fib, which does
+no work per call, is the one case where a hand-tuned cutoff still wins. At 1 core the compiled
+code costs 1.3× (interpreter), 1.1× (mergesort) and 2.2× (fib) the sequential time.
+
 ## What changed on the way (all measured)
 
 | Change | Before | After |
@@ -158,9 +212,10 @@ forks tiny tasks deep in the recursion. That result supports the oldest-first de
   are tested for correctness with a simulated 2-socket layout, but not measured. Running
   `scripts/cloud_run.sh` on, for example, an AWS c7a.48xlarge (192 cores) or a u7inh
   (16 sockets, 1,920 vCPUs) answers the many-core question. It needs a cloud account.
-- **The compiler step** (Jacob's preferred next step): a javac plugin that turns ordinary
-  methods into the allocation-free `Par` form automatically. This is where the remaining 2×
-  single-core overhead on zero-work functions can go.
+- **More compiler-step patterns**: loops over independent iterations, and independent local
+  declarations (`long a = f(x); long b = g(y);`). It also needs a check of the "no shared
+  writes" contract at compile time, which needs type attribution (a javac plugin rather than
+  an annotation processor).
 - **Jackson parsing** is limited by finding split points sequentially; a parallel structural
   scan (as in simdjson) would lift it.
 
