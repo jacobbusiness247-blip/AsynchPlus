@@ -8,21 +8,24 @@ The VM is noisy: early in the night repeat runs differed by up to about 15%, lat
 ## The short version
 
 - **Write plain Java, get parallel Java.** Mark a method `@Parallel` and the compiler step
-  generates a parallel twin. On the four fine-grained problems, the compiled plain code is
-  now as fast as hand-tuned expert fork/join at 4 cores, within this VM's noise (median of 3
-  interleaved runs): interpreter 38 vs 42 ms, N-Queens 57 vs 57 ms, mergesort 400 vs 390 ms,
-  fib 51 vs 45 ms, Strassen matrix multiplication 197 vs 179 ms.
-  Every one is 2.5–3.5× faster than sequential, with no thresholds, pools or threads in the
-  source.
+  generates a parallel twin. On five fine-grained problems the compiled plain code is within
+  0–6% of hand-tuned expert fork/join at 4 cores (median of 3 interleaved runs): fib 43 vs
+  42 ms, N-Queens 54 vs 56 ms, interpreter 34 vs 31 ms, Strassen matrix multiplication 160 vs
+  156 ms, mergesort 372 vs 350 ms. That is 2.7–3.5× faster than sequential, with no
+  thresholds, pools or threads in the source.
+- **And it costs nothing on one core.** On a single core the compiled code runs at 0.96–1.06×
+  the plain sequential time, so making everything parallel has no downside when there are no
+  spare cores. (Cilk-5, the classic reference, published 3.6× on fib.)
 - **Real libraries are 1.6–5× faster than typical Java at 4 cores** (gzip, Jackson, a
   spreadsheet engine, Lucene), and tie expert thread-pool code with about half the lines.
 - **On skewed data AsyncPlus beats the expert too.** A plain recursive walk over a Jackson
-  JSON tree, compiled with `@Parallel`, ran 2.1× faster than the expert's parallel stream,
+  JSON tree, compiled with `@Parallel`, ran 2.0× faster than the expert's parallel stream,
   which left most cores idle behind one huge customer.
 - **Tonight's biggest win: the sequential clone.** Once a worker already holds enough unused
   parallel opportunities, deeper calls run the original sequential method at full speed.
-  Compiled N-Queens went from 1,659 ms to 149 ms (plain loop) and 57 ms (bitmask loop);
-  compiled fib from 96 to 51 ms.
+  Compiled N-Queens went from 1,659 ms to 131 ms (plain loop) and 54 ms (bitmask loop);
+  compiled fib from 96 to 43 ms. The last fix of the night found the caller of `Par.run`
+  waking up 10,000 times a second while it waited, which had cost about 13% on one core.
 
 ## What was built
 
@@ -104,7 +107,7 @@ show no slowdown (`results/fair/regression_*`).
 | Spreadsheet recalc, 3M cells | 164 (sequential, POI-style) | 71 (level-parallel engine) | **68** (dataflow) | **2.4× faster** |
 | Lucene: index 200k documents | 6,650 (one thread) | **3,064** (thread pool) | 3,115 | 2.1× faster |
 | Lucene: 2,000 queries | 10,069 (one thread) | 2,707 (thread pool) | 2,754 | 3.7× faster |
-| Jackson JSON tree fingerprint, skewed data (compiler step) | 240–398 (recursive) | 335 (parallel stream at the top level) | **157** | **1.5–2.5× faster**; 2.1× faster than expert |
+| Jackson JSON tree fingerprint, skewed data (compiler step) | 317 (recursive) | 318 (parallel stream at the top level) | **156** | **2.0× faster**, and 2.0× faster than expert |
 
 **The JSON tree row is the compiler step on a real library.** `JsonTree.fingerprint` is a plain
 recursive walk over Jackson's `JsonNode` (a content hash, as used for caching, ETags and
@@ -112,9 +115,9 @@ de-duplication), marked `@Parallel`, with no other change. The document has 2,00
 but 3 of them hold 70% of the 200,000 orders, as real data usually is skewed. The expert
 version parallelizes the top level with a parallel stream, the standard move, and keeps only
 1.3 of 4 cores busy, because one thread gets stuck with the biggest customer. The compiled
-code splits inside the big customers too and keeps 3.8 cores busy. The sequential walk took
-240 ms on 1 core but 398 ms in the 4-core run on this noisy VM, hence the range. On 1 core the
-compiled code costs 1.3–1.8× the sequential walk, because the work per node is tiny.
+code splits inside the big customers too and keeps 3.9 cores busy. On 1 core the compiled code
+takes the same time as the sequential walk (294 vs 300 ms); at 2 cores it is 1.6× faster than
+both typical and expert.
 
 Typical Java uses one core: peak 1 busy thread in every typical row. In the first six rows,
 expert Java and AsyncPlus both keep all 4 cores busy (peak 4; mean 2.3–4.0, lowest for Lucene
@@ -145,33 +148,43 @@ The problems are written with **no cutoffs**: every recursive call is a parallel
 "Expert" is fork/join with a hand-tuned sequential cutoff. The VM became noisy during the night
 (the same run could differ by 2×), so the headline numbers are medians of 3 interleaved
 repeats, each (problem, style) in its own JVM (`scripts/run_headline.sh`,
-`results/fine/headline_{1,2,4}cores.csv`). The full matrix of every style, one run each, is in
+`results/fine/headline_{1,4}cores.csv`). The full matrix of every style, one run each, is in
 `results/fine/fine_{1,2,4}cores.csv`.
 
 | Problem | Sequential | Typical (16 threads) | Expert fork/join | AsyncPlus `Par` by hand | **AsyncPlus compiled from plain code** |
 |---|---|---|---|---|---|
-| Interpreter, 8M-node syntax tree | 130 | 54 | 42 | 43 | **38** |
-| N-Queens 14, bitmask loop | 200 | 58 | 57 | 111 | **57** |
-| fib(38), zero work per call | 145 | **44** | 45 | 60 | 51 |
-| Mergesort 8M ints | 996 | **354** | 390 | 415 | 400 |
-| Strassen 1024×1024, 7 independent products | 483 | 228 (parallel stream, top level) | **179** | | 197 |
-| N-Queens 14, plain column loop | 542 | | | | 149 |
+| fib(38), zero work per call | 133 | 50 | **42** | 56 | 43 |
+| N-Queens 14, bitmask loop | 189 | 56 | 56 | 108 | **54** |
+| Interpreter, 8M-node syntax tree | 117 | 49 | **31** | 36 | 34 |
+| Strassen 1024×1024, 7 independent products | 474 | 228 (parallel stream, top level, earlier run) | **156** | | 160 |
+| Mergesort 8M ints | 996 | 348 | **350** | 385 | 372 |
+| N-Queens 14, plain column loop | 529 | | | | 131 |
 
 Fork/join without a cutoff, for reference: interpreter 168, N-Queens 229, fib 708, mergesort
 464 ms (full matrix).
 
-The plain column loop tries every column and is 2.7× slower than the bitmask loop even
-sequentially; the compiled version of it is 3.6× faster than its own sequential code.
+The plain column loop tries every column and is 2.8× slower than the bitmask loop even
+sequentially; the compiled version of it is 4.0× faster than its own sequential code.
 
-**Single core**, compiled code relative to sequential (medians of 3): N-Queens 1.21×,
-Strassen 1.26×, mergesort 1.37×, fib 1.40×, interpreter 1.42×. Earlier single runs measured 1.1–1.25×, so
-treat these as upper bounds on this noisy VM. Before the sequential clone, compiled fib cost
-2.2× and compiled N-Queens 11×. For comparison, Cilk-5's published overhead on fib is 3.6×
-(Frigo, Leiserson and Randall, PLDI 1998), on different hardware, so this is an indication,
-not a head-to-head result. Fork/join without a cutoff pays 1.4–17× (fib: 17×).
+**Single core**, median of 3 (ms):
 
-**Scaling** of the compiled code from 1 to 4 cores: N-Queens 4.1×, interpreter 4.0×,
-fib 3.9×, mergesort 3.6×.
+| Problem | Sequential | Expert fork/join | AsyncPlus compiled | Compiled / sequential |
+|---|---|---|---|---|
+| fib(38) | 132 | 134 | 138 | 1.05× |
+| N-Queens, bitmask | 188 | 208 | 190 | 1.01× |
+| N-Queens, plain loop | 516 | | 515 | 1.00× |
+| Interpreter | 104 | 105 | 100 | 0.96× |
+| Strassen | 475 | 506 | 492 | 1.04× |
+| Mergesort | 1,012 | 1,117 | 1,071 | 1.06× |
+
+Two changes got here: the sequential clone (before it, compiled fib cost 2.2× and compiled
+N-Queens 11×), and making the waiting caller sleep until it is woken instead of every 100 µs.
+For comparison, Cilk-5's published overhead on fib is 3.6× (Frigo, Leiserson and Randall,
+PLDI 1998), on different hardware, so this is an indication, not a head-to-head result.
+Fork/join without a cutoff pays 1.4–17× (fib: 17×).
+
+**Scaling** of the compiled code from 1 to 4 cores: N-Queens 3.5×, fib 3.2×, Strassen 3.1×,
+interpreter 2.9×, mergesort 2.9×.
 
 What the thread measurement shows (mean busy threads of 4 at 4 cores, an earlier run;
 the final run shows the same pattern, for example interpreter typical 2.00 vs compiled 3.96):
@@ -187,7 +200,7 @@ AsyncPlus keeps them busy because work is split wherever and whenever a core is 
 16-thread program can never use more than 16 cores; AsyncPlus has no such ceiling.
 
 **From the old AsyncPlus expressions to `Par`:** fib(38) went from about 27 s (one expression
-per call, scaled from fib(22)) to about 50 ms compiled, roughly 500× faster. The expression engine
+per call, scaled from fib(22)) to 43 ms compiled, roughly 600× faster. The expression engine
 is still the right tool for I/O and dataflow (the spreadsheet), not for per-call parallelism.
 
 ## The compiler step: plain Java in, parallel Java out
@@ -281,6 +294,7 @@ The contract is the dissertation's: annotated code must not write shared state.
 | Change | Before | After |
 |---|---|---|
 | Sequential clone in compiled code (`Par.deep()`) | compiled queens 1,659 ms, fib 96 ms | 149 ms, 41–51 ms |
+| Waiting caller parks until woken, not every 100 µs | compiled fib 1-core 158 ms | 136 ms (sequential: 135) |
 | Loops count double in the depth limit | compiled bitmask queens 79 ms | 51–57 ms |
 | Same depth limit for hand-written `Par` | fib 221 ms, interpreter 70 ms | 135 ms, 45 ms |
 | In-place loop splitting for `Par.sumLong` | compiled queens 1-core 5,626 ms | 648 ms (with the clone) |

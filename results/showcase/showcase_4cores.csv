@@ -19,6 +19,6 @@ cores,problem,style,median_ms,min_ms,peak_busy_threads,mean_busy_threads,threads
 4,lucene search 2000 queries,EXPERT_SEARCHER_WITH_EXECUTOR,9797.5,9469.9,1,1.00,1,ok,segments searched in parallel per query
 4,lucene search 2000 queries,EXPERT_THREADPOOL_QUERIES,2707.2,2588.9,4,3.97,4,ok,queries in parallel
 4,lucene search 2000 queries,ASYNCPLUS,2754.3,2555.0,4,3.98,4,ok,queries in parallel
-4,json tree fingerprint, 200000 orders, skewed,TYPICAL_RECURSIVE,398.1,291.5,1,1.00,1,ok,
-4,json tree fingerprint, 200000 orders, skewed,EXPERT_PARALLEL_STREAM_TOP_LEVEL,334.6,294.2,4,1.33,4,ok,
-4,json tree fingerprint, 200000 orders, skewed,ASYNCPLUS_COMPILED,156.6,142.6,4,3.79,4,ok,plain recursive code + @Parallel
+4,json tree fingerprint, 200000 orders, skewed,TYPICAL_RECURSIVE,316.7,297.1,1,0.99,1,ok,
+4,json tree fingerprint, 200000 orders, skewed,EXPERT_PARALLEL_STREAM_TOP_LEVEL,317.5,291.9,4,1.28,4,ok,
+4,json tree fingerprint, 200000 orders, skewed,ASYNCPLUS_COMPILED,156.0,145.2,4,3.90,4,ok,plain recursive code + @Parallel
