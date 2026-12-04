@@ -55,8 +55,8 @@ up() { aws s3 cp "\$1" "s3://$BUCKET/\$2" --region $REGION || true; }
 ( while true; do sleep 600; up /var/log/asyncplus.log progress.log; done ) &
 cd /root && git clone https://github.com/jacobbusiness247-blip/AsynchPlus.git && cd AsynchPlus
 git checkout feature/fine-grained
-N=\$(nproc); mvn -q -DskipTests install -pl showcase -am
-scripts/run_gharchive.sh 2026-12-02 13 16 1 4 16 \$N || echo "run failed: \$?"
+N=\$(nproc); mvn -q -DskipTests install
+scripts/run_gharchive.sh 2026-12-02 0 23 1 4 16 \$N || echo "run failed: \$?"
 tar czf /root/cloud-results.tgz --exclude=results/gharchive/data results/gharchive
 up /root/cloud-results.tgz cloud-results.tgz
 up /var/log/asyncplus.log progress.log
