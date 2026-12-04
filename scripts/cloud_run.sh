@@ -27,11 +27,11 @@ HEAP="-Xmx$(( $(free -g | awk '/Mem:/{print $2}') / 2 ))g"
 for n in $CORES; do
   echo "== $n cores" | tee -a "$OUT/progress.log"
   # 1. fine-grained parallelism: AsyncPlus Par vs sequential, typical 16-thread pool, expert fork/join
-  STYLES="SEQUENTIAL TYPICAL_16_THREADS EXPERT_FJ_CUTOFF ASYNCPLUS_PAR_LAZY ASYNCPLUS_PAR_HEARTBEAT ASYNCPLUS_PAR_DIRECT ASYNCPLUS_COMPILED ASYNCPLUS_PARFJ_LAZY" \
+  STYLES="SEQUENTIAL SEQUENTIAL_PLAIN TYPICAL_16_THREADS EXPERT_FJ_CUTOFF ASYNCPLUS_PAR_LAZY ASYNCPLUS_PAR_HEARTBEAT ASYNCPLUS_PAR_DIRECT ASYNCPLUS_COMPILED ASYNCPLUS_COMPILED_LOCALS ASYNCPLUS_COMPILED_BITS ASYNCPLUS_PARFJ_LAZY" \
     scripts/run_fine.sh "$n" "$HEAP" -Dasyncplus.pin=true
   mv results/fine/fine_${n}cores.csv "$OUT/"
-  # 2. real libraries: gzip, Jackson, spreadsheet, Lucene (inputs scale with the core count)
-  scripts/run_showcase.sh "$n" "$HEAP" -DgzipMb=$(( n < 8 ? 128 : 16 * n )) -DjsonRecords=$(( n < 8 ? 400000 : 50000 * n )) \
+  # 2. real libraries: gzip, Jackson, JSON tree, spreadsheet, Lucene (inputs scale with the core count)
+  scripts/run_showcase.sh "$n" "$HEAP" -DgzipMb=$(( n < 8 ? 128 : 16 * n )) -DjsonRecords=$(( n < 8 ? 400000 : 50000 * n )) -DtreeOrders=$(( n < 8 ? 200000 : 25000 * n )) \
     -DsheetBlocks=$(( n < 8 ? 128 : 32 * n )) -DluceneDocs=$(( n < 8 ? 200000 : 25000 * n )) > /dev/null
   mv results/showcase/showcase_${n}cores.csv "$OUT/"
 done
