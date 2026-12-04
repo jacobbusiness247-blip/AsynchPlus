@@ -342,6 +342,20 @@ run each.
 - **Can't win:** on a server already saturated with requests (no idle cores), or past the sequential
   part of a program (Amdahl's law; Jackson read is limited by its sequential split).
 
+## Update: 32-core AWS run
+
+AsyncPlus was run on a 32-core AWS machine (c7a.8xlarge). The full tables are in
+[cloud/AWS_32CORE_RESULTS.md](cloud/AWS_32CORE_RESULTS.md).
+
+- **Skewed JSON tree:** 68.7 ms compiled vs 1269 ms typical (18.5x). The expert version gets no speedup.
+- **Interpreter:** 5.6 ms compiled vs 8.7 ms expert ForkJoin (12.7x over sequential).
+- **Strassen:** 65 ms compiled vs 85 ms expert.
+- **Real libraries:** Lucene index and search, gzip and Jackson write stay within noise of the expert pools.
+
+Gaps found:
+- Compiled queens regresses past 16 cores, and the reason is a fixed depth limit.
+- Spreadsheet dataflow uses only 8 of 32 cores, because its tasks are too fine-grained.
+
 ## Not done yet, and what it needs
 
 - **Many-core and many-socket runs.** This VM has 4 cores and 1 socket, so the NUMA features
