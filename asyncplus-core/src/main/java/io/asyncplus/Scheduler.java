@@ -92,8 +92,10 @@ public final class Scheduler {
         job.waiter = Thread.currentThread();
         submissions.add(job);
         wakeOne(0);
+        // the job unparks its waiter when done; the timeout is only a safety net. (A 100 µs
+        // timeout woke this thread 10,000 times a second, which cost 10% on a single core.)
         while (!job.done) {
-            LockSupport.parkNanos(job, 100_000);
+            LockSupport.parkNanos(job, 10_000_000);
         }
         return job.get();
     }
