@@ -1,0 +1,213 @@
+package io.asyncplus;
+
+import java.time.Duration;
+import java.util.List;
+import java.util.concurrent.CancellationException;
+import java.util.concurrent.CompletableFuture;
+import java.util.concurrent.CompletionException;
+import java.util.concurrent.ExecutionException;
+import java.util.function.BiFunction;
+import java.util.function.Function;
+import java.util.function.Predicate;
+
+/**
+ * An AsyncPlus expression: a description of a computation that produces exactly one
+ * value and then completes. This is the Java counterpart of the dissertation's
+ * {@code BaseExpression} (Section 4.2.1).
+ *
+ * <p>Expressions are immutable and lazy. Nothing runs until {@link #run()} or
+ * {@link #runAsync()} is called, and the same expression can be evaluated many times.
+ * Operators such as {@link Async#par}, {@link Async#race} and {@link Async#plus}
+ * combine expressions into larger expressions, so a program is an evaluation tree
+ * and all threads, joins and cancellation are handled by the library.</p>
+ *
+ * @param <T> the type of the single value the expression produces
+ */
+public final class Expr<T> {
+
+    /** How a node evaluates itself within a context. */
+    @FunctionalInterface
+    interface Node<T> {
+        CompletableFuture<T> eval(Ctx ctx);
+    }
+
+    private final Node<T> node;
+    private final ThrowingSupplier<T> leaf;
+    private final boolean cpu;
+    private final String label;
+
+    Expr(Node<T> node) {
+        this(node, null, false, null);
+    }
+
+    private Expr(Node<T> node, ThrowingSupplier<T> leaf, boolean cpu, String label) {
+        this.node = node;
+        this.leaf = leaf;
+        this.cpu = cpu;
+        this.label = label;
+    }
+
+    static <T> Expr<T> leaf(ThrowingSupplier<T> supplier, boolean cpu) {
+        return new Expr<>(ctx -> Eval.runLeaf(ctx, supplier, cpu), supplier, cpu, null);
+    }
+
+    /** Evaluates this expression in a context; never throws, failures go into the future. */
+    CompletableFuture<T> eval(Ctx ctx) {
+        if (ctx.isCancelled()) {
+            return CompletableFuture.failedFuture(new CancellationException("cancelled"));
+        }
+        try {
+            CompletableFuture<T> f = node.eval(ctx);
+            return f != null ? f : CompletableFuture.completedFuture(null);
+        } catch (Throwable t) {
+            return CompletableFuture.failedFuture(t);
+        }
+    }
+
+    // ------------------------------------------------------------------ running
+
+    /**
+     * Evaluates the expression and waits for its value. Checked exceptions thrown by
+     * leaves are rethrown wrapped in {@link AsyncException}; unchecked ones as they are.
+     */
+    public T run() {
+        CompletableFuture<T> f = runAsync();
+        try {
+            return f.get();
+        } catch (InterruptedException e) {
+            f.cancel(true);
+            Thread.currentThread().interrupt();
+            throw new AsyncException("interrupted while waiting for expression", e);
+        } catch (ExecutionException e) {
+            throw Eval.rethrow(e.getCause());
+        }
+    }
+
+    /** Starts evaluating the expression and returns a future for its value. */
+    public CompletableFuture<T> runAsync() {
+        Ctx root = Ctx.root();
+        CompletableFuture<T> out = new CompletableFuture<>();
+        eval(root).whenComplete((v, e) -> {
+            if (e == null) {
+                out.complete(v);
+            } else {
+                out.completeExceptionally(Eval.unwrap(e));
+            }
+            root.cancel(); // make sure nothing from this evaluation keeps running
+        });
+        out.whenComplete((v, e) -> {
+            if (out.isCancelled()) {
+                root.cancel();
+            }
+        });
+        return out;
+    }
+
+    // ------------------------------------------------------------------ fluent operators
+
+    /** Runs a CPU-bound leaf on the CPU pool instead of a virtual thread. No effect on composite expressions. */
+    public Expr<T> onCpu() {
+        return leaf == null ? this : leaf(leaf, true);
+    }
+
+    /** Applies a function to the value (the function should be cheap; use {@link #then} for heavy work). */
+    public <R> Expr<R> map(Function<? super T, ? extends R> f) {
+        return new Expr<>(ctx -> eval(ctx).thenApply(f));
+    }
+
+    /** Uses the value to choose the next expression, then evaluates it (sequential composition). */
+    public <R> Expr<R> then(Function<? super T, Expr<R>> next) {
+        return new Expr<>(ctx -> eval(ctx).thenCompose(v -> next.apply(v).eval(ctx)));
+    }
+
+    /** Evaluates this expression, discards its value, then evaluates {@code next}. */
+    public <R> Expr<R> andThen(Expr<R> next) {
+        return new Expr<>(ctx -> eval(ctx).thenCompose(v -> next.eval(ctx)));
+    }
+
+    /** Concurrent pair operator {@code |~|}: whichever of the two produces a value first wins. */
+    public Expr<T> race(Expr<T> other) {
+        return Async.race(this, other);
+    }
+
+    /** Concurrent plus {@code |+|}: evaluates both operands in parallel and adds them. */
+    public Expr<T> plus(Expr<T> other) {
+        return Async.plus(this, other);
+    }
+
+    public Expr<T> minus(Expr<T> other) {
+        return Async.minus(this, other);
+    }
+
+    public Expr<T> times(Expr<T> other) {
+        return Async.times(this, other);
+    }
+
+    public Expr<T> div(Expr<T> other) {
+        return Async.div(this, other);
+    }
+
+    /** Evaluates both expressions in parallel and returns the pair of results. */
+    public <U> Expr<Pair<T, U>> par(Expr<U> other) {
+        return Async.par(this, other);
+    }
+
+    /** Evaluates both expressions in parallel and combines their results. */
+    public <U, R> Expr<R> combine(Expr<U> other, BiFunction<? super T, ? super U, ? extends R> f) {
+        return Async.combine(this, other, f);
+    }
+
+    /** Fails with {@link AsyncTimeoutException} if no value arrives within {@code d}. */
+    public Expr<T> timeout(Duration d) {
+        Expr<T> deadline = Async.<T>sleep(d).andThen(
+                Async.fail(new AsyncTimeoutException("timed out after " + d.toMillis() + " ms")));
+        return Eval.raceList(List.of(this, deadline), true);
+    }
+
+    /** Returns {@code fallback} if no value arrives within {@code d}. */
+    public Expr<T> timeout(Duration d, T fallback) {
+        return Eval.raceList(List.of(this, Async.timer(d, fallback)), true);
+    }
+
+    /** Recovers from a failure with a value. */
+    public Expr<T> recover(Function<Throwable, ? extends T> handler) {
+        return Async.tryCatch(this, e -> Async.of(handler.apply(e)));
+    }
+
+    /** Recovers from a failure with another expression. */
+    public Expr<T> orElse(Expr<T> fallback) {
+        return Async.tryCatch(this, e -> fallback);
+    }
+
+    /** Retries the expression up to {@code attempts} times in total while it fails. */
+    public Expr<T> retry(int attempts) {
+        if (attempts <= 1) {
+            return this;
+        }
+        return Async.tryCatch(this, e -> e instanceof CancellationException ? Async.fail(e) : retry(attempts - 1));
+    }
+
+    /** Fails with {@link AsyncException} if the value does not satisfy the predicate. */
+    public Expr<T> ensure(Predicate<? super T> check, String message) {
+        return map(v -> {
+            if (!check.test(v)) {
+                throw new AsyncException(message + ": " + v);
+            }
+            return v;
+        });
+    }
+
+    /** Gives the expression a name for diagnostics. */
+    public Expr<T> named(String name) {
+        return new Expr<>(node, leaf, cpu, name);
+    }
+
+    @Override
+    public String toString() {
+        return label != null ? "Expr(" + label + ")" : (leaf != null ? "Expr(leaf)" : "Expr");
+    }
+
+    static <T> CompletableFuture<T> failed(Throwable t) {
+        return CompletableFuture.failedFuture(t instanceof CompletionException ? t.getCause() : t);
+    }
+}
