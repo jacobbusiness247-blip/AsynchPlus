@@ -122,8 +122,19 @@ public final class Par {
             }
             TASKS.increment();
             w.sched.wakeOne(w.group);
-            A va = a.get();
+            A va;
+            try {
+                va = a.get();
+            } catch (RuntimeException | Error e) {
+                if (w.pop() == null) {
+                    w.join(job); // a thief has it: wait, so nothing of this call outlives it
+                }
+                throw e;
+            }
             return f.apply(va, takeBack(w, job, b));
+        }
+        if (isDeep(w)) {
+            return f.apply(a.get(), b.get());
         }
         int slot = push(w, b);
         if (p != Policy.NONE && --w.countdown <= 0) {
@@ -151,6 +162,9 @@ public final class Par {
         Policy p = policy;
         if (p == Policy.EAGER || p == Policy.SPLIT) {
             return both(a::getAsLong, b::getAsLong, f::applyAsLong);
+        }
+        if (isDeep(w)) {
+            return f.applyAsLong(a.getAsLong(), b.getAsLong());
         }
         int slot = push(w, b);
         if (p != Policy.NONE && --w.countdown <= 0) {
@@ -185,6 +199,9 @@ public final class Par {
         if (!(Thread.currentThread() instanceof Worker w) || policy == Policy.EAGER || policy == Policy.SPLIT) {
             return bothLong(() -> g.applyAsLong(x), () -> g.applyAsLong(y), f);
         }
+        if (isDeep(w)) {
+            return f.applyAsLong(g.applyAsLong(x), g.applyAsLong(y));
+        }
         int slot = pushArg(w, g, y);
         Policy p = policy;
         if (p != Policy.NONE && --w.countdown <= 0) {
@@ -214,6 +231,9 @@ public final class Par {
     public static <T> long bothLong(ToLongFunction<? super T> g, T x, T y, LongBinaryOperator f) {
         if (!(Thread.currentThread() instanceof Worker w) || policy == Policy.EAGER || policy == Policy.SPLIT) {
             return bothLong(() -> g.applyAsLong(x), () -> g.applyAsLong(y), f);
+        }
+        if (isDeep(w)) {
+            return f.applyAsLong(g.applyAsLong(x), g.applyAsLong(y));
         }
         int slot = pushObj(w, g, y);
         Policy p = policy;
@@ -258,7 +278,25 @@ public final class Par {
      * its bookkeeping only slows the program down. A stolen task starts at depth 0 again.
      */
     public static boolean deep() {
-        return Thread.currentThread() instanceof Worker w && w.top - w.oldest >= DEEP;
+        return Thread.currentThread() instanceof Worker w && isDeep(w);
+    }
+
+    /**
+     * Deep calls still count down to the next check, so an idle worker never waits for a whole
+     * sequential subtree to finish before an older opportunity is promoted for it.
+     */
+    private static boolean isDeep(Worker w) {
+        if (w.top - w.oldest < DEEP) {
+            return false;
+        }
+        if (--w.countdown <= 0) {
+            w.countdown = CHECK_EVERY;
+            Policy p = policy;
+            if (p != Policy.NONE) {
+                maybePromote(w, p);
+            }
+        }
+        return w.top - w.oldest >= DEEP;
     }
 
     public static long sumLong(int lo, int hi, IntToLongFunction body) {
@@ -270,6 +308,13 @@ public final class Par {
         }
         if (hi - lo <= 1) {
             return hi > lo ? body.applyAsLong(lo) : 0L;
+        }
+        if (isDeep(w)) {
+            long acc = 0;
+            for (int i = lo; i < hi; i++) {
+                acc += body.applyAsLong(i);
+            }
+            return acc;
         }
         int slot = push(w, body);
         w.kind[slot] = 3;
