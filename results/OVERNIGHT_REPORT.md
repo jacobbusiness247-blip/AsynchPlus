@@ -352,6 +352,11 @@ AsyncPlus was run on a 32-core AWS machine (c7a.8xlarge). The full tables are in
 - **Strassen:** 65 ms compiled vs 85 ms expert.
 - **Real libraries:** Lucene index and search, gzip and Jackson write stay within noise of the expert pools.
 
+- **Real data (GH Archive, one day of public GitHub events):** compiled is 24 to 27x faster than typical at
+  32 cores. Expert reaches 15.7x when grouped by repository but only 3.3x when grouped by account,
+  where github-actions[bot] alone holds 9% of the events. See
+  [gharchive/GHARCHIVE_RESULTS.md](gharchive/GHARCHIVE_RESULTS.md).
+
 Gaps found:
 - Compiled queens regresses past 16 cores, and the reason is a fixed depth limit.
 - Spreadsheet dataflow uses only 8 of 32 cores, because its tasks are too fine-grained.
