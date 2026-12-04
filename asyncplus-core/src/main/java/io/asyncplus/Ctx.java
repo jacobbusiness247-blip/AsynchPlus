@@ -13,6 +13,7 @@ import java.util.concurrent.ConcurrentHashMap;
  */
 final class Ctx {
     private final Ctx parent;
+    private final Ctx root;
     final Vars vars;
     private volatile boolean cancelled;
     private final Set<Runnable> onCancel = ConcurrentHashMap.newKeySet();
@@ -20,6 +21,7 @@ final class Ctx {
 
     private Ctx(Ctx parent, Vars vars) {
         this.parent = parent;
+        this.root = parent == null ? this : parent.root;
         this.vars = vars;
         if (parent != null) {
             this.parentHook = this::cancel;
@@ -41,6 +43,11 @@ final class Ctx {
     /** A child context with its own nested variable scope. */
     Ctx childScope() {
         return new Ctx(this, new Vars(vars));
+    }
+
+    /** The context of the whole evaluation. */
+    Ctx evaluationRoot() {
+        return root;
     }
 
     boolean isCancelled() {

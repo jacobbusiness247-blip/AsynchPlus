@@ -88,12 +88,12 @@ public final class Expr<T> {
         Ctx root = Ctx.root();
         CompletableFuture<T> out = new CompletableFuture<>();
         eval(root).whenComplete((v, e) -> {
+            root.cancel(); // stop anything from this evaluation that is still running
             if (e == null) {
                 out.complete(v);
             } else {
                 out.completeExceptionally(Eval.unwrap(e));
             }
-            root.cancel(); // make sure nothing from this evaluation keeps running
         });
         out.whenComplete((v, e) -> {
             if (out.isCancelled()) {
@@ -108,6 +108,33 @@ public final class Expr<T> {
     /** Runs a CPU-bound leaf on the CPU pool instead of a virtual thread. No effect on composite expressions. */
     public Expr<T> onCpu() {
         return leaf == null ? this : leaf(leaf, true);
+    }
+
+    /**
+     * Makes this expression evaluate at most once per evaluation of the enclosing
+     * program, however many times it is referenced. All references share the value,
+     * like a variable assigned with {@code let}, but the value is computed on first use.
+     * Use it for a result that several branches depend on (for example a user record).
+     */
+    public Expr<T> shared() {
+        Object key = new Object();
+        return new Expr<>(ctx -> {
+            @SuppressWarnings("unchecked")
+            CompletableFuture<T> f = (CompletableFuture<T>) ctx.vars.shared()
+                    .computeIfAbsent(key, k -> new CompletableFuture<T>());
+            if (!f.isDone() && ctx.vars.claim(key)) {
+                Ctx owner = ctx.evaluationRoot().child();
+                eval(owner).whenComplete((v, e) -> {
+                    owner.release();
+                    if (e == null) {
+                        f.complete(v);
+                    } else {
+                        f.completeExceptionally(Eval.unwrap(e));
+                    }
+                });
+            }
+            return f;
+        });
     }
 
     /** Applies a function to the value (the function should be cheap; use {@link #then} for heavy work). */

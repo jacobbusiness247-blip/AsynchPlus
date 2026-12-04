@@ -367,4 +367,40 @@ class AsyncTest {
         long t = millis(() -> assertEquals(20_000, reduce(leaves, 0, Integer::sum).run()));
         assertTrue(t < 5_000, "took " + t);
     }
+
+    @Test
+    void limiterCapsConcurrencyWithoutThreads() {
+        Limiter limiter = new Limiter(3);
+        AtomicInteger active = new AtomicInteger();
+        AtomicInteger peak = new AtomicInteger();
+        List<Expr<Integer>> jobs = IntStream.range(0, 30).mapToObj(i -> limit(limiter, call(() -> {
+            int a = active.incrementAndGet();
+            peak.accumulateAndGet(a, Math::max);
+            Thread.sleep(10);
+            active.decrementAndGet();
+            return i;
+        }))).toList();
+        assertEquals(30, parList(jobs).run().size());
+        assertTrue(peak.get() <= 3, "peak " + peak.get());
+        // permits are returned after a cancelled race
+        assertEquals(0, race(limit(limiter, slow(2_000, 1)), of(0)).run());
+        assertEquals(30, parList(jobs).run().size());
+    }
+
+    @Test
+    void sharedEvaluatesOncePerRun() {
+        AtomicInteger calls = new AtomicInteger();
+        Expr<Integer> user = slow(30, 1).map(v -> calls.incrementAndGet()).shared();
+        Expr<Integer> prog = combine(user, user.plus(of(1)), user.map(u -> u * 10), (a, b, c) -> a + b + c);
+        assertEquals(1 + 2 + 10, prog.run());
+        assertEquals(1, calls.get());
+        prog.run();
+        assertEquals(2, calls.get());
+    }
+
+    @Test
+    void combineSix() {
+        assertEquals(21, combine(of(1), of(2), of(3), of(4), of(5), of(6),
+                (a, b, c, d, e, f) -> a + b + c + d + e + f).run());
+    }
 }
