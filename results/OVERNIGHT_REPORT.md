@@ -324,10 +324,10 @@ program could run one after another. For fine-grained CPU work, the compiler ste
 10× faster than this.
 
 **Robustness check, more workers than cores.** With 32 workers on 4 cores (8× oversubscribed,
-as in a container that reports more CPUs than it gets) and a simulated 8-socket layout,
-compiled interpreter and mergesort stayed at 31 and 387 ms, and fib at 67 ms. N-Queens
-slowed to 290 ms because idle-but-descheduled workers keep asking for work. (Measured
-before loops counted double.)
+as in a container that reports more CPUs than it gets) and a simulated 8-socket layout, the
+compiled code stayed close to expert fork/join (which also had 32 threads): N-Queens 57 vs
+57 ms, interpreter 47 vs 45, fib 63 vs 49, mergesort 410 vs 367, Strassen 220 vs 259. One
+run each.
 
 ## Where AsyncPlus wins, and where it can't
 
