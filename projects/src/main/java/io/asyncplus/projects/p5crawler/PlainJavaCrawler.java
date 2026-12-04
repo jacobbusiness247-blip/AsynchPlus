@@ -11,6 +11,7 @@ import java.util.concurrent.Phaser;
 import java.util.concurrent.Semaphore;
 import java.util.concurrent.TimeUnit;
 import java.util.concurrent.TimeoutException;
+import java.util.concurrent.atomic.AtomicBoolean;
 
 /** Plain Java concurrent version: executor, semaphore, phaser and a concurrent set. */
 public final class PlainJavaCrawler implements Crawler {
@@ -23,13 +24,16 @@ public final class PlainJavaCrawler implements Crawler {
         Semaphore permits = new Semaphore(maxConcurrent);
         Phaser outstanding = new Phaser(1);
         ConcurrentLinkedQueue<Future<?>> tasks = new ConcurrentLinkedQueue<>();
+        AtomicBoolean stopped = new AtomicBoolean();
         seen.add(0);
-        submit(web, 0, 0, maxDepth, seen, fetched, permits, outstanding, tasks);
+        submit(web, 0, 0, maxDepth, seen, fetched, permits, outstanding, tasks, stopped);
         try {
             outstanding.awaitAdvanceInterruptibly(outstanding.arrive(), deadlineMillis, TimeUnit.MILLISECONDS);
         } catch (TimeoutException e) {
             // deadline reached: stop everything that is still queued or running
         } finally {
+            // Tasks can still be added while we cancel, so first tell every task to stop.
+            stopped.set(true);
             outstanding.forceTermination();
             for (Future<?> f : tasks) {
                 f.cancel(true);
@@ -46,7 +50,8 @@ public final class PlainJavaCrawler implements Crawler {
     }
 
     private void submit(Web web, int page, int depth, int maxDepth, Set<Integer> seen, Set<Integer> fetched,
-                        Semaphore permits, Phaser outstanding, ConcurrentLinkedQueue<Future<?>> tasks) {
+                        Semaphore permits, Phaser outstanding, ConcurrentLinkedQueue<Future<?>> tasks,
+                        AtomicBoolean stopped) {
         if (outstanding.register() < 0) {
             return; // crawl already terminated
         }
@@ -55,6 +60,9 @@ public final class PlainJavaCrawler implements Crawler {
                 permits.acquire();
                 List<Integer> links;
                 try {
+                    if (stopped.get()) {
+                        return;
+                    }
                     links = web.fetch(page);
                 } finally {
                     permits.release();
@@ -63,7 +71,8 @@ public final class PlainJavaCrawler implements Crawler {
                 if (depth < maxDepth) {
                     for (int link : links) {
                         if (seen.add(link)) {
-                            submit(web, link, depth + 1, maxDepth, seen, fetched, permits, outstanding, tasks);
+                            submit(web, link, depth + 1, maxDepth, seen, fetched, permits, outstanding, tasks,
+                                    stopped);
                         }
                     }
                 }

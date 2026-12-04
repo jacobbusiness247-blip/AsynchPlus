@@ -1,0 +1,1748 @@
+Picked up JAVA_TOOL_OPTIONS: -Djavax.net.ssl.trustStore=/etc/ssl/certs/java/cacerts -Djavax.net.ssl.trustStoreType=JKS -Dhttps.proxyHost=127.0.0.1 -Dhttps.proxyPort=40613 -Dhttp.nonProxyHosts=localhost|127.0.0.1|::1|127.*|0.*|::|169.254.*|api.anthropic.com|api-staging.anthropic.com|api-pr-preview.anthropic.com|mcp-proxy.anthropic.com|mcp-proxy-staging.anthropic.com|registry.npmjs.org|jsr.io|npm.jsr.io|pypi.org|files.pythonhosted.org|index.crates.io|proxy.golang.org|host.docker.internal|10.*|172.16.*|172.17.*|172.18.*|172.19.*|172.20.*|172.21.*|172.22.*|172.23.*|172.24.*|172.25.*|172.26.*|172.27.*|172.28.*|172.29.*|172.30.*|172.31.*|192.168.*|100.64.0.0/10|*.svc.cluster.local|*.svc.cluster.local -Djdk.http.auth.tunneling.disabledSchemes= -Djdk.http.auth.proxying.disabledSchemes=
+Picked up _JAVA_OPTIONS: -XX:+UnlockDiagnosticVMOptions -XX:DisableIntrinsic=_base64_encodeBlock,_base64_decodeBlock
+# JMH version: 1.37
+# VM version: JDK 21.0.13.1, OpenJDK 64-Bit Server VM, 21.0.13.1+2-1-24.04.1-Ubuntu
+# VM invoker: /usr/lib/jvm/java-21-openjdk-amd64/bin/java
+# VM options: -Djavax.net.ssl.trustStore=/etc/ssl/certs/java/cacerts -Djavax.net.ssl.trustStoreType=JKS -Dhttps.proxyHost=127.0.0.1 -Dhttps.proxyPort=40613 -Dhttp.nonProxyHosts=localhost|127.0.0.1|::1|127.*|0.*|::|169.254.*|api.anthropic.com|api-staging.anthropic.com|api-pr-preview.anthropic.com|mcp-proxy.anthropic.com|mcp-proxy-staging.anthropic.com|registry.npmjs.org|jsr.io|npm.jsr.io|pypi.org|files.pythonhosted.org|index.crates.io|proxy.golang.org|host.docker.internal|10.*|172.16.*|172.17.*|172.18.*|172.19.*|172.20.*|172.21.*|172.22.*|172.23.*|172.24.*|172.25.*|172.26.*|172.27.*|172.28.*|172.29.*|172.30.*|172.31.*|192.168.*|100.64.0.0/10|*.svc.cluster.local|*.svc.cluster.local -Djdk.http.auth.tunneling.disabledSchemes= -Djdk.http.auth.proxying.disabledSchemes= -XX:+UnlockDiagnosticVMOptions -XX:DisableIntrinsic=_base64_encodeBlock,_base64_decodeBlock
+# Blackhole mode: compiler (auto-detected, use -Djmh.blackhole.autoDetect=false to disable)
+# Warmup: 3 iterations, 2 s each
+# Measurement: 5 iterations, 2 s each
+# Timeout: 10 min per iteration
+# Threads: 1 thread, will synchronize iterations
+# Benchmark mode: Average time, time/op
+# Benchmark: io.asyncplus.bench.P4DivideBench.exprTree
+# Parameters: (impl = sequential)
+
+# Run progress: 0.00% complete, ETA 00:04:12
+# Fork: 1 of 1
+Picked up JAVA_TOOL_OPTIONS: -Djavax.net.ssl.trustStore=/etc/ssl/certs/java/cacerts -Djavax.net.ssl.trustStoreType=JKS -Dhttps.proxyHost=127.0.0.1 -Dhttps.proxyPort=40613 -Dhttp.nonProxyHosts=localhost|127.0.0.1|::1|127.*|0.*|::|169.254.*|api.anthropic.com|api-staging.anthropic.com|api-pr-preview.anthropic.com|mcp-proxy.anthropic.com|mcp-proxy-staging.anthropic.com|registry.npmjs.org|jsr.io|npm.jsr.io|pypi.org|files.pythonhosted.org|index.crates.io|proxy.golang.org|host.docker.internal|10.*|172.16.*|172.17.*|172.18.*|172.19.*|172.20.*|172.21.*|172.22.*|172.23.*|172.24.*|172.25.*|172.26.*|172.27.*|172.28.*|172.29.*|172.30.*|172.31.*|192.168.*|100.64.0.0/10|*.svc.cluster.local|*.svc.cluster.local -Djdk.http.auth.tunneling.disabledSchemes= -Djdk.http.auth.proxying.disabledSchemes=
+Picked up _JAVA_OPTIONS: -XX:+UnlockDiagnosticVMOptions -XX:DisableIntrinsic=_base64_encodeBlock,_base64_decodeBlock
+# Warmup Iteration   1: 64.675 ms/op
+# Warmup Iteration   2: 63.259 ms/op
+# Warmup Iteration   3: 63.217 ms/op
+Iteration   1: 63.326 ms/op
+Iteration   2: 65.025 ms/op
+Iteration   3: 64.426 ms/op
+Iteration   4: 63.341 ms/op
+Iteration   5: 64.652 ms/op
+
+
+Result "io.asyncplus.bench.P4DivideBench.exprTree":
+  64.154 ±(99.9%) 2.999 ms/op [Average]
+  (min, avg, max) = (63.326, 64.154, 65.025), stdev = 0.779
+  CI (99.9%): [61.155, 67.153] (assumes normal distribution)
+
+
+# JMH version: 1.37
+# VM version: JDK 21.0.13.1, OpenJDK 64-Bit Server VM, 21.0.13.1+2-1-24.04.1-Ubuntu
+# VM invoker: /usr/lib/jvm/java-21-openjdk-amd64/bin/java
+# VM options: -Djavax.net.ssl.trustStore=/etc/ssl/certs/java/cacerts -Djavax.net.ssl.trustStoreType=JKS -Dhttps.proxyHost=127.0.0.1 -Dhttps.proxyPort=40613 -Dhttp.nonProxyHosts=localhost|127.0.0.1|::1|127.*|0.*|::|169.254.*|api.anthropic.com|api-staging.anthropic.com|api-pr-preview.anthropic.com|mcp-proxy.anthropic.com|mcp-proxy-staging.anthropic.com|registry.npmjs.org|jsr.io|npm.jsr.io|pypi.org|files.pythonhosted.org|index.crates.io|proxy.golang.org|host.docker.internal|10.*|172.16.*|172.17.*|172.18.*|172.19.*|172.20.*|172.21.*|172.22.*|172.23.*|172.24.*|172.25.*|172.26.*|172.27.*|172.28.*|172.29.*|172.30.*|172.31.*|192.168.*|100.64.0.0/10|*.svc.cluster.local|*.svc.cluster.local -Djdk.http.auth.tunneling.disabledSchemes= -Djdk.http.auth.proxying.disabledSchemes= -XX:+UnlockDiagnosticVMOptions -XX:DisableIntrinsic=_base64_encodeBlock,_base64_decodeBlock
+# Blackhole mode: compiler (auto-detected, use -Djmh.blackhole.autoDetect=false to disable)
+# Warmup: 3 iterations, 2 s each
+# Measurement: 5 iterations, 2 s each
+# Timeout: 10 min per iteration
+# Threads: 1 thread, will synchronize iterations
+# Benchmark mode: Average time, time/op
+# Benchmark: io.asyncplus.bench.P4DivideBench.exprTree
+# Parameters: (impl = plainJava)
+
+# Run progress: 6.35% complete, ETA 00:04:04
+# Fork: 1 of 1
+Picked up JAVA_TOOL_OPTIONS: -Djavax.net.ssl.trustStore=/etc/ssl/certs/java/cacerts -Djavax.net.ssl.trustStoreType=JKS -Dhttps.proxyHost=127.0.0.1 -Dhttps.proxyPort=40613 -Dhttp.nonProxyHosts=localhost|127.0.0.1|::1|127.*|0.*|::|169.254.*|api.anthropic.com|api-staging.anthropic.com|api-pr-preview.anthropic.com|mcp-proxy.anthropic.com|mcp-proxy-staging.anthropic.com|registry.npmjs.org|jsr.io|npm.jsr.io|pypi.org|files.pythonhosted.org|index.crates.io|proxy.golang.org|host.docker.internal|10.*|172.16.*|172.17.*|172.18.*|172.19.*|172.20.*|172.21.*|172.22.*|172.23.*|172.24.*|172.25.*|172.26.*|172.27.*|172.28.*|172.29.*|172.30.*|172.31.*|192.168.*|100.64.0.0/10|*.svc.cluster.local|*.svc.cluster.local -Djdk.http.auth.tunneling.disabledSchemes= -Djdk.http.auth.proxying.disabledSchemes=
+Picked up _JAVA_OPTIONS: -XX:+UnlockDiagnosticVMOptions -XX:DisableIntrinsic=_base64_encodeBlock,_base64_decodeBlock
+# Warmup Iteration   1: 22.488 ms/op
+# Warmup Iteration   2: 22.073 ms/op
+# Warmup Iteration   3: 21.291 ms/op
+Iteration   1: 21.832 ms/op
+Iteration   2: 21.561 ms/op
+Iteration   3: 21.511 ms/op
+Iteration   4: 21.428 ms/op
+Iteration   5: 22.265 ms/op
+
+
+Result "io.asyncplus.bench.P4DivideBench.exprTree":
+  21.720 ±(99.9%) 1.311 ms/op [Average]
+  (min, avg, max) = (21.428, 21.720, 22.265), stdev = 0.340
+  CI (99.9%): [20.409, 23.030] (assumes normal distribution)
+
+
+# JMH version: 1.37
+# VM version: JDK 21.0.13.1, OpenJDK 64-Bit Server VM, 21.0.13.1+2-1-24.04.1-Ubuntu
+# VM invoker: /usr/lib/jvm/java-21-openjdk-amd64/bin/java
+# VM options: -Djavax.net.ssl.trustStore=/etc/ssl/certs/java/cacerts -Djavax.net.ssl.trustStoreType=JKS -Dhttps.proxyHost=127.0.0.1 -Dhttps.proxyPort=40613 -Dhttp.nonProxyHosts=localhost|127.0.0.1|::1|127.*|0.*|::|169.254.*|api.anthropic.com|api-staging.anthropic.com|api-pr-preview.anthropic.com|mcp-proxy.anthropic.com|mcp-proxy-staging.anthropic.com|registry.npmjs.org|jsr.io|npm.jsr.io|pypi.org|files.pythonhosted.org|index.crates.io|proxy.golang.org|host.docker.internal|10.*|172.16.*|172.17.*|172.18.*|172.19.*|172.20.*|172.21.*|172.22.*|172.23.*|172.24.*|172.25.*|172.26.*|172.27.*|172.28.*|172.29.*|172.30.*|172.31.*|192.168.*|100.64.0.0/10|*.svc.cluster.local|*.svc.cluster.local -Djdk.http.auth.tunneling.disabledSchemes= -Djdk.http.auth.proxying.disabledSchemes= -XX:+UnlockDiagnosticVMOptions -XX:DisableIntrinsic=_base64_encodeBlock,_base64_decodeBlock
+# Blackhole mode: compiler (auto-detected, use -Djmh.blackhole.autoDetect=false to disable)
+# Warmup: 3 iterations, 2 s each
+# Measurement: 5 iterations, 2 s each
+# Timeout: 10 min per iteration
+# Threads: 1 thread, will synchronize iterations
+# Benchmark mode: Average time, time/op
+# Benchmark: io.asyncplus.bench.P4DivideBench.exprTree
+# Parameters: (impl = asyncPlus)
+
+# Run progress: 12.70% complete, ETA 00:03:47
+# Fork: 1 of 1
+Picked up JAVA_TOOL_OPTIONS: -Djavax.net.ssl.trustStore=/etc/ssl/certs/java/cacerts -Djavax.net.ssl.trustStoreType=JKS -Dhttps.proxyHost=127.0.0.1 -Dhttps.proxyPort=40613 -Dhttp.nonProxyHosts=localhost|127.0.0.1|::1|127.*|0.*|::|169.254.*|api.anthropic.com|api-staging.anthropic.com|api-pr-preview.anthropic.com|mcp-proxy.anthropic.com|mcp-proxy-staging.anthropic.com|registry.npmjs.org|jsr.io|npm.jsr.io|pypi.org|files.pythonhosted.org|index.crates.io|proxy.golang.org|host.docker.internal|10.*|172.16.*|172.17.*|172.18.*|172.19.*|172.20.*|172.21.*|172.22.*|172.23.*|172.24.*|172.25.*|172.26.*|172.27.*|172.28.*|172.29.*|172.30.*|172.31.*|192.168.*|100.64.0.0/10|*.svc.cluster.local|*.svc.cluster.local -Djdk.http.auth.tunneling.disabledSchemes= -Djdk.http.auth.proxying.disabledSchemes=
+Picked up _JAVA_OPTIONS: -XX:+UnlockDiagnosticVMOptions -XX:DisableIntrinsic=_base64_encodeBlock,_base64_decodeBlock
+# Warmup Iteration   1: 24.110 ms/op
+# Warmup Iteration   2: 22.758 ms/op
+# Warmup Iteration   3: 23.005 ms/op
+Iteration   1: 22.863 ms/op
+Iteration   2: 22.563 ms/op
+Iteration   3: 22.353 ms/op
+Iteration   4: 22.383 ms/op
+Iteration   5: 22.647 ms/op
+
+
+Result "io.asyncplus.bench.P4DivideBench.exprTree":
+  22.562 ±(99.9%) 0.802 ms/op [Average]
+  (min, avg, max) = (22.353, 22.562, 22.863), stdev = 0.208
+  CI (99.9%): [21.760, 23.364] (assumes normal distribution)
+
+
+# JMH version: 1.37
+# VM version: JDK 21.0.13.1, OpenJDK 64-Bit Server VM, 21.0.13.1+2-1-24.04.1-Ubuntu
+# VM invoker: /usr/lib/jvm/java-21-openjdk-amd64/bin/java
+# VM options: -Djavax.net.ssl.trustStore=/etc/ssl/certs/java/cacerts -Djavax.net.ssl.trustStoreType=JKS -Dhttps.proxyHost=127.0.0.1 -Dhttps.proxyPort=40613 -Dhttp.nonProxyHosts=localhost|127.0.0.1|::1|127.*|0.*|::|169.254.*|api.anthropic.com|api-staging.anthropic.com|api-pr-preview.anthropic.com|mcp-proxy.anthropic.com|mcp-proxy-staging.anthropic.com|registry.npmjs.org|jsr.io|npm.jsr.io|pypi.org|files.pythonhosted.org|index.crates.io|proxy.golang.org|host.docker.internal|10.*|172.16.*|172.17.*|172.18.*|172.19.*|172.20.*|172.21.*|172.22.*|172.23.*|172.24.*|172.25.*|172.26.*|172.27.*|172.28.*|172.29.*|172.30.*|172.31.*|192.168.*|100.64.0.0/10|*.svc.cluster.local|*.svc.cluster.local -Djdk.http.auth.tunneling.disabledSchemes= -Djdk.http.auth.proxying.disabledSchemes= -XX:+UnlockDiagnosticVMOptions -XX:DisableIntrinsic=_base64_encodeBlock,_base64_decodeBlock
+# Blackhole mode: compiler (auto-detected, use -Djmh.blackhole.autoDetect=false to disable)
+# Warmup: 3 iterations, 2 s each
+# Measurement: 5 iterations, 2 s each
+# Timeout: 10 min per iteration
+# Threads: 1 thread, will synchronize iterations
+# Benchmark mode: Average time, time/op
+# Benchmark: io.asyncplus.bench.P4DivideBench.mergeSort
+# Parameters: (impl = sequential)
+
+# Run progress: 19.05% complete, ETA 00:03:29
+# Fork: 1 of 1
+Picked up JAVA_TOOL_OPTIONS: -Djavax.net.ssl.trustStore=/etc/ssl/certs/java/cacerts -Djavax.net.ssl.trustStoreType=JKS -Dhttps.proxyHost=127.0.0.1 -Dhttps.proxyPort=40613 -Dhttp.nonProxyHosts=localhost|127.0.0.1|::1|127.*|0.*|::|169.254.*|api.anthropic.com|api-staging.anthropic.com|api-pr-preview.anthropic.com|mcp-proxy.anthropic.com|mcp-proxy-staging.anthropic.com|registry.npmjs.org|jsr.io|npm.jsr.io|pypi.org|files.pythonhosted.org|index.crates.io|proxy.golang.org|host.docker.internal|10.*|172.16.*|172.17.*|172.18.*|172.19.*|172.20.*|172.21.*|172.22.*|172.23.*|172.24.*|172.25.*|172.26.*|172.27.*|172.28.*|172.29.*|172.30.*|172.31.*|192.168.*|100.64.0.0/10|*.svc.cluster.local|*.svc.cluster.local -Djdk.http.auth.tunneling.disabledSchemes= -Djdk.http.auth.proxying.disabledSchemes=
+Picked up _JAVA_OPTIONS: -XX:+UnlockDiagnosticVMOptions -XX:DisableIntrinsic=_base64_encodeBlock,_base64_decodeBlock
+# Warmup Iteration   1: 358.702 ms/op
+# Warmup Iteration   2: 335.060 ms/op
+# Warmup Iteration   3: 349.800 ms/op
+Iteration   1: 342.244 ms/op
+Iteration   2: 337.742 ms/op
+Iteration   3: 336.216 ms/op
+Iteration   4: 346.945 ms/op
+Iteration   5: 345.333 ms/op
+
+
+Result "io.asyncplus.bench.P4DivideBench.mergeSort":
+  341.696 ±(99.9%) 17.931 ms/op [Average]
+  (min, avg, max) = (336.216, 341.696, 346.945), stdev = 4.657
+  CI (99.9%): [323.765, 359.627] (assumes normal distribution)
+
+
+# JMH version: 1.37
+# VM version: JDK 21.0.13.1, OpenJDK 64-Bit Server VM, 21.0.13.1+2-1-24.04.1-Ubuntu
+# VM invoker: /usr/lib/jvm/java-21-openjdk-amd64/bin/java
+# VM options: -Djavax.net.ssl.trustStore=/etc/ssl/certs/java/cacerts -Djavax.net.ssl.trustStoreType=JKS -Dhttps.proxyHost=127.0.0.1 -Dhttps.proxyPort=40613 -Dhttp.nonProxyHosts=localhost|127.0.0.1|::1|127.*|0.*|::|169.254.*|api.anthropic.com|api-staging.anthropic.com|api-pr-preview.anthropic.com|mcp-proxy.anthropic.com|mcp-proxy-staging.anthropic.com|registry.npmjs.org|jsr.io|npm.jsr.io|pypi.org|files.pythonhosted.org|index.crates.io|proxy.golang.org|host.docker.internal|10.*|172.16.*|172.17.*|172.18.*|172.19.*|172.20.*|172.21.*|172.22.*|172.23.*|172.24.*|172.25.*|172.26.*|172.27.*|172.28.*|172.29.*|172.30.*|172.31.*|192.168.*|100.64.0.0/10|*.svc.cluster.local|*.svc.cluster.local -Djdk.http.auth.tunneling.disabledSchemes= -Djdk.http.auth.proxying.disabledSchemes= -XX:+UnlockDiagnosticVMOptions -XX:DisableIntrinsic=_base64_encodeBlock,_base64_decodeBlock
+# Blackhole mode: compiler (auto-detected, use -Djmh.blackhole.autoDetect=false to disable)
+# Warmup: 3 iterations, 2 s each
+# Measurement: 5 iterations, 2 s each
+# Timeout: 10 min per iteration
+# Threads: 1 thread, will synchronize iterations
+# Benchmark mode: Average time, time/op
+# Benchmark: io.asyncplus.bench.P4DivideBench.mergeSort
+# Parameters: (impl = plainJava)
+
+# Run progress: 25.39% complete, ETA 00:03:15
+# Fork: 1 of 1
+Picked up JAVA_TOOL_OPTIONS: -Djavax.net.ssl.trustStore=/etc/ssl/certs/java/cacerts -Djavax.net.ssl.trustStoreType=JKS -Dhttps.proxyHost=127.0.0.1 -Dhttps.proxyPort=40613 -Dhttp.nonProxyHosts=localhost|127.0.0.1|::1|127.*|0.*|::|169.254.*|api.anthropic.com|api-staging.anthropic.com|api-pr-preview.anthropic.com|mcp-proxy.anthropic.com|mcp-proxy-staging.anthropic.com|registry.npmjs.org|jsr.io|npm.jsr.io|pypi.org|files.pythonhosted.org|index.crates.io|proxy.golang.org|host.docker.internal|10.*|172.16.*|172.17.*|172.18.*|172.19.*|172.20.*|172.21.*|172.22.*|172.23.*|172.24.*|172.25.*|172.26.*|172.27.*|172.28.*|172.29.*|172.30.*|172.31.*|192.168.*|100.64.0.0/10|*.svc.cluster.local|*.svc.cluster.local -Djdk.http.auth.tunneling.disabledSchemes= -Djdk.http.auth.proxying.disabledSchemes=
+Picked up _JAVA_OPTIONS: -XX:+UnlockDiagnosticVMOptions -XX:DisableIntrinsic=_base64_encodeBlock,_base64_decodeBlock
+# Warmup Iteration   1: 148.042 ms/op
+# Warmup Iteration   2: 147.394 ms/op
+# Warmup Iteration   3: 145.079 ms/op
+Iteration   1: 142.146 ms/op
+Iteration   2: 146.245 ms/op
+Iteration   3: 145.323 ms/op
+Iteration   4: 143.693 ms/op
+Iteration   5: 142.829 ms/op
+
+
+Result "io.asyncplus.bench.P4DivideBench.mergeSort":
+  144.047 ±(99.9%) 6.580 ms/op [Average]
+  (min, avg, max) = (142.146, 144.047, 146.245), stdev = 1.709
+  CI (99.9%): [137.467, 150.627] (assumes normal distribution)
+
+
+# JMH version: 1.37
+# VM version: JDK 21.0.13.1, OpenJDK 64-Bit Server VM, 21.0.13.1+2-1-24.04.1-Ubuntu
+# VM invoker: /usr/lib/jvm/java-21-openjdk-amd64/bin/java
+# VM options: -Djavax.net.ssl.trustStore=/etc/ssl/certs/java/cacerts -Djavax.net.ssl.trustStoreType=JKS -Dhttps.proxyHost=127.0.0.1 -Dhttps.proxyPort=40613 -Dhttp.nonProxyHosts=localhost|127.0.0.1|::1|127.*|0.*|::|169.254.*|api.anthropic.com|api-staging.anthropic.com|api-pr-preview.anthropic.com|mcp-proxy.anthropic.com|mcp-proxy-staging.anthropic.com|registry.npmjs.org|jsr.io|npm.jsr.io|pypi.org|files.pythonhosted.org|index.crates.io|proxy.golang.org|host.docker.internal|10.*|172.16.*|172.17.*|172.18.*|172.19.*|172.20.*|172.21.*|172.22.*|172.23.*|172.24.*|172.25.*|172.26.*|172.27.*|172.28.*|172.29.*|172.30.*|172.31.*|192.168.*|100.64.0.0/10|*.svc.cluster.local|*.svc.cluster.local -Djdk.http.auth.tunneling.disabledSchemes= -Djdk.http.auth.proxying.disabledSchemes= -XX:+UnlockDiagnosticVMOptions -XX:DisableIntrinsic=_base64_encodeBlock,_base64_decodeBlock
+# Blackhole mode: compiler (auto-detected, use -Djmh.blackhole.autoDetect=false to disable)
+# Warmup: 3 iterations, 2 s each
+# Measurement: 5 iterations, 2 s each
+# Timeout: 10 min per iteration
+# Threads: 1 thread, will synchronize iterations
+# Benchmark mode: Average time, time/op
+# Benchmark: io.asyncplus.bench.P4DivideBench.mergeSort
+# Parameters: (impl = asyncPlus)
+
+# Run progress: 31.74% complete, ETA 00:02:59
+# Fork: 1 of 1
+Picked up JAVA_TOOL_OPTIONS: -Djavax.net.ssl.trustStore=/etc/ssl/certs/java/cacerts -Djavax.net.ssl.trustStoreType=JKS -Dhttps.proxyHost=127.0.0.1 -Dhttps.proxyPort=40613 -Dhttp.nonProxyHosts=localhost|127.0.0.1|::1|127.*|0.*|::|169.254.*|api.anthropic.com|api-staging.anthropic.com|api-pr-preview.anthropic.com|mcp-proxy.anthropic.com|mcp-proxy-staging.anthropic.com|registry.npmjs.org|jsr.io|npm.jsr.io|pypi.org|files.pythonhosted.org|index.crates.io|proxy.golang.org|host.docker.internal|10.*|172.16.*|172.17.*|172.18.*|172.19.*|172.20.*|172.21.*|172.22.*|172.23.*|172.24.*|172.25.*|172.26.*|172.27.*|172.28.*|172.29.*|172.30.*|172.31.*|192.168.*|100.64.0.0/10|*.svc.cluster.local|*.svc.cluster.local -Djdk.http.auth.tunneling.disabledSchemes= -Djdk.http.auth.proxying.disabledSchemes=
+Picked up _JAVA_OPTIONS: -XX:+UnlockDiagnosticVMOptions -XX:DisableIntrinsic=_base64_encodeBlock,_base64_decodeBlock
+# Warmup Iteration   1: 158.270 ms/op
+# Warmup Iteration   2: 148.951 ms/op
+# Warmup Iteration   3: 145.640 ms/op
+Iteration   1: 142.182 ms/op
+Iteration   2: 148.517 ms/op
+Iteration   3: 158.147 ms/op
+Iteration   4: 149.754 ms/op
+Iteration   5: 152.995 ms/op
+
+
+Result "io.asyncplus.bench.P4DivideBench.mergeSort":
+  150.319 ±(99.9%) 22.635 ms/op [Average]
+  (min, avg, max) = (142.182, 150.319, 158.147), stdev = 5.878
+  CI (99.9%): [127.684, 172.954] (assumes normal distribution)
+
+
+# JMH version: 1.37
+# VM version: JDK 21.0.13.1, OpenJDK 64-Bit Server VM, 21.0.13.1+2-1-24.04.1-Ubuntu
+# VM invoker: /usr/lib/jvm/java-21-openjdk-amd64/bin/java
+# VM options: -Djavax.net.ssl.trustStore=/etc/ssl/certs/java/cacerts -Djavax.net.ssl.trustStoreType=JKS -Dhttps.proxyHost=127.0.0.1 -Dhttps.proxyPort=40613 -Dhttp.nonProxyHosts=localhost|127.0.0.1|::1|127.*|0.*|::|169.254.*|api.anthropic.com|api-staging.anthropic.com|api-pr-preview.anthropic.com|mcp-proxy.anthropic.com|mcp-proxy-staging.anthropic.com|registry.npmjs.org|jsr.io|npm.jsr.io|pypi.org|files.pythonhosted.org|index.crates.io|proxy.golang.org|host.docker.internal|10.*|172.16.*|172.17.*|172.18.*|172.19.*|172.20.*|172.21.*|172.22.*|172.23.*|172.24.*|172.25.*|172.26.*|172.27.*|172.28.*|172.29.*|172.30.*|172.31.*|192.168.*|100.64.0.0/10|*.svc.cluster.local|*.svc.cluster.local -Djdk.http.auth.tunneling.disabledSchemes= -Djdk.http.auth.proxying.disabledSchemes= -XX:+UnlockDiagnosticVMOptions -XX:DisableIntrinsic=_base64_encodeBlock,_base64_decodeBlock
+# Blackhole mode: compiler (auto-detected, use -Djmh.blackhole.autoDetect=false to disable)
+# Warmup: 3 iterations, 1 s each
+# Measurement: 5 iterations, 2 s each
+# Timeout: 10 min per iteration
+# Threads: 1 thread, will synchronize iterations
+# Benchmark mode: Sampling time
+# Benchmark: io.asyncplus.bench.P1FooBench.foo
+# Parameters: (impl = sequential)
+
+# Run progress: 38.09% complete, ETA 00:02:43
+# Fork: 1 of 1
+Picked up JAVA_TOOL_OPTIONS: -Djavax.net.ssl.trustStore=/etc/ssl/certs/java/cacerts -Djavax.net.ssl.trustStoreType=JKS -Dhttps.proxyHost=127.0.0.1 -Dhttps.proxyPort=40613 -Dhttp.nonProxyHosts=localhost|127.0.0.1|::1|127.*|0.*|::|169.254.*|api.anthropic.com|api-staging.anthropic.com|api-pr-preview.anthropic.com|mcp-proxy.anthropic.com|mcp-proxy-staging.anthropic.com|registry.npmjs.org|jsr.io|npm.jsr.io|pypi.org|files.pythonhosted.org|index.crates.io|proxy.golang.org|host.docker.internal|10.*|172.16.*|172.17.*|172.18.*|172.19.*|172.20.*|172.21.*|172.22.*|172.23.*|172.24.*|172.25.*|172.26.*|172.27.*|172.28.*|172.29.*|172.30.*|172.31.*|192.168.*|100.64.0.0/10|*.svc.cluster.local|*.svc.cluster.local -Djdk.http.auth.tunneling.disabledSchemes= -Djdk.http.auth.proxying.disabledSchemes=
+Picked up _JAVA_OPTIONS: -XX:+UnlockDiagnosticVMOptions -XX:DisableIntrinsic=_base64_encodeBlock,_base64_decodeBlock
+# Warmup Iteration   1: 20.248 ±(99.9%) 0.039 ms/op
+# Warmup Iteration   2: 20.350 ±(99.9%) 0.093 ms/op
+# Warmup Iteration   3: 20.272 ±(99.9%) 0.039 ms/op
+Iteration   1: 20.257 ±(99.9%) 0.038 ms/op
+                 p0.00:   20.152 ms/op
+                 p0.50:   20.251 ms/op
+                 p0.90:   20.349 ms/op
+                 p0.95:   20.349 ms/op
+                 p0.99:   21.070 ms/op
+                 p0.999:  21.070 ms/op
+                 p0.9999: 21.070 ms/op
+                 p1.00:   21.070 ms/op
+
+Iteration   2: 20.228 ±(99.9%) 0.019 ms/op
+                 p0.00:   20.152 ms/op
+                 p0.50:   20.218 ms/op
+                 p0.90:   20.316 ms/op
+                 p0.95:   20.349 ms/op
+                 p0.99:   20.382 ms/op
+                 p0.999:  20.382 ms/op
+                 p0.9999: 20.382 ms/op
+                 p1.00:   20.382 ms/op
+
+Iteration   3: 20.241 ±(99.9%) 0.062 ms/op
+                 p0.00:   20.152 ms/op
+                 p0.50:   20.218 ms/op
+                 p0.90:   20.283 ms/op
+                 p0.95:   20.316 ms/op
+                 p0.99:   21.496 ms/op
+                 p0.999:  21.496 ms/op
+                 p0.9999: 21.496 ms/op
+                 p1.00:   21.496 ms/op
+
+Iteration   4: 20.277 ±(99.9%) 0.059 ms/op
+                 p0.00:   20.152 ms/op
+                 p0.50:   20.251 ms/op
+                 p0.90:   20.316 ms/op
+                 p0.95:   20.382 ms/op
+                 p0.99:   21.594 ms/op
+                 p0.999:  21.594 ms/op
+                 p0.9999: 21.594 ms/op
+                 p1.00:   21.594 ms/op
+
+Iteration   5: 20.271 ±(99.9%) 0.053 ms/op
+                 p0.00:   20.152 ms/op
+                 p0.50:   20.251 ms/op
+                 p0.90:   20.349 ms/op
+                 p0.95:   20.382 ms/op
+                 p0.99:   21.463 ms/op
+                 p0.999:  21.463 ms/op
+                 p0.9999: 21.463 ms/op
+                 p1.00:   21.463 ms/op
+
+
+
+Result "io.asyncplus.bench.P1FooBench.foo":
+  N = 495
+  mean =     20.255 ±(99.9%) 0.021 ms/op
+
+  Histogram, ms/op:
+    [20.000, 20.125) = 0 
+    [20.125, 20.250) = 260 
+    [20.250, 20.375) = 215 
+    [20.375, 20.500) = 9 
+    [20.500, 20.625) = 1 
+    [20.625, 20.750) = 2 
+    [20.750, 20.875) = 1 
+    [20.875, 21.000) = 1 
+    [21.000, 21.125) = 2 
+    [21.125, 21.250) = 0 
+    [21.250, 21.375) = 0 
+    [21.375, 21.500) = 3 
+    [21.500, 21.625) = 1 
+    [21.625, 21.750) = 0 
+    [21.750, 21.875) = 0 
+
+  Percentiles, ms/op:
+      p(0.0000) =     20.152 ms/op
+     p(50.0000) =     20.218 ms/op
+     p(90.0000) =     20.316 ms/op
+     p(95.0000) =     20.349 ms/op
+     p(99.0000) =     21.084 ms/op
+     p(99.9000) =     21.594 ms/op
+     p(99.9900) =     21.594 ms/op
+     p(99.9990) =     21.594 ms/op
+     p(99.9999) =     21.594 ms/op
+    p(100.0000) =     21.594 ms/op
+
+
+# JMH version: 1.37
+# VM version: JDK 21.0.13.1, OpenJDK 64-Bit Server VM, 21.0.13.1+2-1-24.04.1-Ubuntu
+# VM invoker: /usr/lib/jvm/java-21-openjdk-amd64/bin/java
+# VM options: -Djavax.net.ssl.trustStore=/etc/ssl/certs/java/cacerts -Djavax.net.ssl.trustStoreType=JKS -Dhttps.proxyHost=127.0.0.1 -Dhttps.proxyPort=40613 -Dhttp.nonProxyHosts=localhost|127.0.0.1|::1|127.*|0.*|::|169.254.*|api.anthropic.com|api-staging.anthropic.com|api-pr-preview.anthropic.com|mcp-proxy.anthropic.com|mcp-proxy-staging.anthropic.com|registry.npmjs.org|jsr.io|npm.jsr.io|pypi.org|files.pythonhosted.org|index.crates.io|proxy.golang.org|host.docker.internal|10.*|172.16.*|172.17.*|172.18.*|172.19.*|172.20.*|172.21.*|172.22.*|172.23.*|172.24.*|172.25.*|172.26.*|172.27.*|172.28.*|172.29.*|172.30.*|172.31.*|192.168.*|100.64.0.0/10|*.svc.cluster.local|*.svc.cluster.local -Djdk.http.auth.tunneling.disabledSchemes= -Djdk.http.auth.proxying.disabledSchemes= -XX:+UnlockDiagnosticVMOptions -XX:DisableIntrinsic=_base64_encodeBlock,_base64_decodeBlock
+# Blackhole mode: compiler (auto-detected, use -Djmh.blackhole.autoDetect=false to disable)
+# Warmup: 3 iterations, 1 s each
+# Measurement: 5 iterations, 2 s each
+# Timeout: 10 min per iteration
+# Threads: 1 thread, will synchronize iterations
+# Benchmark mode: Sampling time
+# Benchmark: io.asyncplus.bench.P1FooBench.foo
+# Parameters: (impl = threadsAndLocks)
+
+# Run progress: 43.25% complete, ETA 00:02:29
+# Fork: 1 of 1
+Picked up JAVA_TOOL_OPTIONS: -Djavax.net.ssl.trustStore=/etc/ssl/certs/java/cacerts -Djavax.net.ssl.trustStoreType=JKS -Dhttps.proxyHost=127.0.0.1 -Dhttps.proxyPort=40613 -Dhttp.nonProxyHosts=localhost|127.0.0.1|::1|127.*|0.*|::|169.254.*|api.anthropic.com|api-staging.anthropic.com|api-pr-preview.anthropic.com|mcp-proxy.anthropic.com|mcp-proxy-staging.anthropic.com|registry.npmjs.org|jsr.io|npm.jsr.io|pypi.org|files.pythonhosted.org|index.crates.io|proxy.golang.org|host.docker.internal|10.*|172.16.*|172.17.*|172.18.*|172.19.*|172.20.*|172.21.*|172.22.*|172.23.*|172.24.*|172.25.*|172.26.*|172.27.*|172.28.*|172.29.*|172.30.*|172.31.*|192.168.*|100.64.0.0/10|*.svc.cluster.local|*.svc.cluster.local -Djdk.http.auth.tunneling.disabledSchemes= -Djdk.http.auth.proxying.disabledSchemes=
+Picked up _JAVA_OPTIONS: -XX:+UnlockDiagnosticVMOptions -XX:DisableIntrinsic=_base64_encodeBlock,_base64_decodeBlock
+# Warmup Iteration   1: 20.709 ±(99.9%) 0.126 ms/op
+# Warmup Iteration   2: 20.653 ±(99.9%) 0.092 ms/op
+# Warmup Iteration   3: 20.619 ±(99.9%) 0.165 ms/op
+Iteration   1: 20.608 ±(99.9%) 0.108 ms/op
+                 p0.00:   20.349 ms/op
+                 p0.50:   20.546 ms/op
+                 p0.90:   20.683 ms/op
+                 p0.95:   21.014 ms/op
+                 p0.99:   22.544 ms/op
+                 p0.999:  22.544 ms/op
+                 p0.9999: 22.544 ms/op
+                 p1.00:   22.544 ms/op
+
+Iteration   2: 20.602 ±(99.9%) 0.051 ms/op
+                 p0.00:   20.382 ms/op
+                 p0.50:   20.578 ms/op
+                 p0.90:   20.742 ms/op
+                 p0.95:   20.909 ms/op
+                 p0.99:   21.234 ms/op
+                 p0.999:  21.234 ms/op
+                 p0.9999: 21.234 ms/op
+                 p1.00:   21.234 ms/op
+
+Iteration   3: 20.510 ±(99.9%) 0.034 ms/op
+                 p0.00:   20.349 ms/op
+                 p0.50:   20.480 ms/op
+                 p0.90:   20.644 ms/op
+                 p0.95:   20.678 ms/op
+                 p0.99:   20.808 ms/op
+                 p0.999:  20.808 ms/op
+                 p0.9999: 20.808 ms/op
+                 p1.00:   20.808 ms/op
+
+Iteration   4: 20.471 ±(99.9%) 0.034 ms/op
+                 p0.00:   20.349 ms/op
+                 p0.50:   20.447 ms/op
+                 p0.90:   20.549 ms/op
+                 p0.95:   20.611 ms/op
+                 p0.99:   21.135 ms/op
+                 p0.999:  21.135 ms/op
+                 p0.9999: 21.135 ms/op
+                 p1.00:   21.135 ms/op
+
+Iteration   5: 20.649 ±(99.9%) 0.140 ms/op
+                 p0.00:   20.382 ms/op
+                 p0.50:   20.546 ms/op
+                 p0.90:   20.709 ms/op
+                 p0.95:   21.545 ms/op
+                 p0.99:   23.298 ms/op
+                 p0.999:  23.298 ms/op
+                 p0.9999: 23.298 ms/op
+                 p1.00:   23.298 ms/op
+
+
+
+Result "io.asyncplus.bench.P1FooBench.foo":
+  N = 487
+  mean =     20.568 ±(99.9%) 0.038 ms/op
+
+  Histogram, ms/op:
+    [20.000, 20.250) = 0 
+    [20.250, 20.500) = 193 
+    [20.500, 20.750) = 269 
+    [20.750, 21.000) = 9 
+    [21.000, 21.250) = 8 
+    [21.250, 21.500) = 0 
+    [21.500, 21.750) = 2 
+    [21.750, 22.000) = 1 
+    [22.000, 22.250) = 2 
+    [22.250, 22.500) = 0 
+    [22.500, 22.750) = 2 
+    [22.750, 23.000) = 0 
+    [23.000, 23.250) = 0 
+    [23.250, 23.500) = 1 
+    [23.500, 23.750) = 0 
+
+  Percentiles, ms/op:
+      p(0.0000) =     20.349 ms/op
+     p(50.0000) =     20.513 ms/op
+     p(90.0000) =     20.677 ms/op
+     p(95.0000) =     20.775 ms/op
+     p(99.0000) =     22.028 ms/op
+     p(99.9000) =     23.298 ms/op
+     p(99.9900) =     23.298 ms/op
+     p(99.9990) =     23.298 ms/op
+     p(99.9999) =     23.298 ms/op
+    p(100.0000) =     23.298 ms/op
+
+
+# JMH version: 1.37
+# VM version: JDK 21.0.13.1, OpenJDK 64-Bit Server VM, 21.0.13.1+2-1-24.04.1-Ubuntu
+# VM invoker: /usr/lib/jvm/java-21-openjdk-amd64/bin/java
+# VM options: -Djavax.net.ssl.trustStore=/etc/ssl/certs/java/cacerts -Djavax.net.ssl.trustStoreType=JKS -Dhttps.proxyHost=127.0.0.1 -Dhttps.proxyPort=40613 -Dhttp.nonProxyHosts=localhost|127.0.0.1|::1|127.*|0.*|::|169.254.*|api.anthropic.com|api-staging.anthropic.com|api-pr-preview.anthropic.com|mcp-proxy.anthropic.com|mcp-proxy-staging.anthropic.com|registry.npmjs.org|jsr.io|npm.jsr.io|pypi.org|files.pythonhosted.org|index.crates.io|proxy.golang.org|host.docker.internal|10.*|172.16.*|172.17.*|172.18.*|172.19.*|172.20.*|172.21.*|172.22.*|172.23.*|172.24.*|172.25.*|172.26.*|172.27.*|172.28.*|172.29.*|172.30.*|172.31.*|192.168.*|100.64.0.0/10|*.svc.cluster.local|*.svc.cluster.local -Djdk.http.auth.tunneling.disabledSchemes= -Djdk.http.auth.proxying.disabledSchemes= -XX:+UnlockDiagnosticVMOptions -XX:DisableIntrinsic=_base64_encodeBlock,_base64_decodeBlock
+# Blackhole mode: compiler (auto-detected, use -Djmh.blackhole.autoDetect=false to disable)
+# Warmup: 3 iterations, 1 s each
+# Measurement: 5 iterations, 2 s each
+# Timeout: 10 min per iteration
+# Threads: 1 thread, will synchronize iterations
+# Benchmark mode: Sampling time
+# Benchmark: io.asyncplus.bench.P1FooBench.foo
+# Parameters: (impl = plainJava)
+
+# Run progress: 48.41% complete, ETA 00:02:15
+# Fork: 1 of 1
+Picked up JAVA_TOOL_OPTIONS: -Djavax.net.ssl.trustStore=/etc/ssl/certs/java/cacerts -Djavax.net.ssl.trustStoreType=JKS -Dhttps.proxyHost=127.0.0.1 -Dhttps.proxyPort=40613 -Dhttp.nonProxyHosts=localhost|127.0.0.1|::1|127.*|0.*|::|169.254.*|api.anthropic.com|api-staging.anthropic.com|api-pr-preview.anthropic.com|mcp-proxy.anthropic.com|mcp-proxy-staging.anthropic.com|registry.npmjs.org|jsr.io|npm.jsr.io|pypi.org|files.pythonhosted.org|index.crates.io|proxy.golang.org|host.docker.internal|10.*|172.16.*|172.17.*|172.18.*|172.19.*|172.20.*|172.21.*|172.22.*|172.23.*|172.24.*|172.25.*|172.26.*|172.27.*|172.28.*|172.29.*|172.30.*|172.31.*|192.168.*|100.64.0.0/10|*.svc.cluster.local|*.svc.cluster.local -Djdk.http.auth.tunneling.disabledSchemes= -Djdk.http.auth.proxying.disabledSchemes=
+Picked up _JAVA_OPTIONS: -XX:+UnlockDiagnosticVMOptions -XX:DisableIntrinsic=_base64_encodeBlock,_base64_decodeBlock
+# Warmup Iteration   1: 20.819 ±(99.9%) 0.377 ms/op
+# Warmup Iteration   2: 20.843 ±(99.9%) 0.069 ms/op
+# Warmup Iteration   3: 20.876 ±(99.9%) 0.119 ms/op
+Iteration   1: 20.730 ±(99.9%) 0.123 ms/op
+                 p0.00:   20.414 ms/op
+                 p0.50:   20.677 ms/op
+                 p0.90:   20.939 ms/op
+                 p0.95:   21.067 ms/op
+                 p0.99:   23.298 ms/op
+                 p0.999:  23.298 ms/op
+                 p0.9999: 23.298 ms/op
+                 p1.00:   23.298 ms/op
+
+Iteration   2: 20.607 ±(99.9%) 0.084 ms/op
+                 p0.00:   20.382 ms/op
+                 p0.50:   20.546 ms/op
+                 p0.90:   20.781 ms/op
+                 p0.95:   20.972 ms/op
+                 p0.99:   22.315 ms/op
+                 p0.999:  22.315 ms/op
+                 p0.9999: 22.315 ms/op
+                 p1.00:   22.315 ms/op
+
+Iteration   3: 20.626 ±(99.9%) 0.081 ms/op
+                 p0.00:   20.414 ms/op
+                 p0.50:   20.578 ms/op
+                 p0.90:   20.775 ms/op
+                 p0.95:   21.014 ms/op
+                 p0.99:   22.118 ms/op
+                 p0.999:  22.118 ms/op
+                 p0.9999: 22.118 ms/op
+                 p1.00:   22.118 ms/op
+
+Iteration   4: 20.550 ±(99.9%) 0.078 ms/op
+                 p0.00:   20.382 ms/op
+                 p0.50:   20.496 ms/op
+                 p0.90:   20.713 ms/op
+                 p0.95:   20.876 ms/op
+                 p0.99:   22.282 ms/op
+                 p0.999:  22.282 ms/op
+                 p0.9999: 22.282 ms/op
+                 p1.00:   22.282 ms/op
+
+Iteration   5: 20.562 ±(99.9%) 0.096 ms/op
+                 p0.00:   20.349 ms/op
+                 p0.50:   20.513 ms/op
+                 p0.90:   20.713 ms/op
+                 p0.95:   20.814 ms/op
+                 p0.99:   22.938 ms/op
+                 p0.999:  22.938 ms/op
+                 p0.9999: 22.938 ms/op
+                 p1.00:   22.938 ms/op
+
+
+
+Result "io.asyncplus.bench.P1FooBench.foo":
+  N = 487
+  mean =     20.615 ±(99.9%) 0.042 ms/op
+
+  Histogram, ms/op:
+    [20.000, 20.250) = 0 
+    [20.250, 20.500) = 163 
+    [20.500, 20.750) = 260 
+    [20.750, 21.000) = 44 
+    [21.000, 21.250) = 7 
+    [21.250, 21.500) = 4 
+    [21.500, 21.750) = 2 
+    [21.750, 22.000) = 2 
+    [22.000, 22.250) = 1 
+    [22.250, 22.500) = 2 
+    [22.500, 22.750) = 0 
+    [22.750, 23.000) = 1 
+    [23.000, 23.250) = 0 
+    [23.250, 23.500) = 1 
+    [23.500, 23.750) = 0 
+
+  Percentiles, ms/op:
+      p(0.0000) =     20.349 ms/op
+     p(50.0000) =     20.546 ms/op
+     p(90.0000) =     20.808 ms/op
+     p(95.0000) =     20.958 ms/op
+     p(99.0000) =     22.138 ms/op
+     p(99.9000) =     23.298 ms/op
+     p(99.9900) =     23.298 ms/op
+     p(99.9990) =     23.298 ms/op
+     p(99.9999) =     23.298 ms/op
+    p(100.0000) =     23.298 ms/op
+
+
+# JMH version: 1.37
+# VM version: JDK 21.0.13.1, OpenJDK 64-Bit Server VM, 21.0.13.1+2-1-24.04.1-Ubuntu
+# VM invoker: /usr/lib/jvm/java-21-openjdk-amd64/bin/java
+# VM options: -Djavax.net.ssl.trustStore=/etc/ssl/certs/java/cacerts -Djavax.net.ssl.trustStoreType=JKS -Dhttps.proxyHost=127.0.0.1 -Dhttps.proxyPort=40613 -Dhttp.nonProxyHosts=localhost|127.0.0.1|::1|127.*|0.*|::|169.254.*|api.anthropic.com|api-staging.anthropic.com|api-pr-preview.anthropic.com|mcp-proxy.anthropic.com|mcp-proxy-staging.anthropic.com|registry.npmjs.org|jsr.io|npm.jsr.io|pypi.org|files.pythonhosted.org|index.crates.io|proxy.golang.org|host.docker.internal|10.*|172.16.*|172.17.*|172.18.*|172.19.*|172.20.*|172.21.*|172.22.*|172.23.*|172.24.*|172.25.*|172.26.*|172.27.*|172.28.*|172.29.*|172.30.*|172.31.*|192.168.*|100.64.0.0/10|*.svc.cluster.local|*.svc.cluster.local -Djdk.http.auth.tunneling.disabledSchemes= -Djdk.http.auth.proxying.disabledSchemes= -XX:+UnlockDiagnosticVMOptions -XX:DisableIntrinsic=_base64_encodeBlock,_base64_decodeBlock
+# Blackhole mode: compiler (auto-detected, use -Djmh.blackhole.autoDetect=false to disable)
+# Warmup: 3 iterations, 1 s each
+# Measurement: 5 iterations, 2 s each
+# Timeout: 10 min per iteration
+# Threads: 1 thread, will synchronize iterations
+# Benchmark mode: Sampling time
+# Benchmark: io.asyncplus.bench.P1FooBench.foo
+# Parameters: (impl = plainJavaParallel)
+
+# Run progress: 53.57% complete, ETA 00:02:01
+# Fork: 1 of 1
+Picked up JAVA_TOOL_OPTIONS: -Djavax.net.ssl.trustStore=/etc/ssl/certs/java/cacerts -Djavax.net.ssl.trustStoreType=JKS -Dhttps.proxyHost=127.0.0.1 -Dhttps.proxyPort=40613 -Dhttp.nonProxyHosts=localhost|127.0.0.1|::1|127.*|0.*|::|169.254.*|api.anthropic.com|api-staging.anthropic.com|api-pr-preview.anthropic.com|mcp-proxy.anthropic.com|mcp-proxy-staging.anthropic.com|registry.npmjs.org|jsr.io|npm.jsr.io|pypi.org|files.pythonhosted.org|index.crates.io|proxy.golang.org|host.docker.internal|10.*|172.16.*|172.17.*|172.18.*|172.19.*|172.20.*|172.21.*|172.22.*|172.23.*|172.24.*|172.25.*|172.26.*|172.27.*|172.28.*|172.29.*|172.30.*|172.31.*|192.168.*|100.64.0.0/10|*.svc.cluster.local|*.svc.cluster.local -Djdk.http.auth.tunneling.disabledSchemes= -Djdk.http.auth.proxying.disabledSchemes=
+Picked up _JAVA_OPTIONS: -XX:+UnlockDiagnosticVMOptions -XX:DisableIntrinsic=_base64_encodeBlock,_base64_decodeBlock
+# Warmup Iteration   1: 10.651 ±(99.9%) 0.267 ms/op
+# Warmup Iteration   2: 10.441 ±(99.9%) 0.049 ms/op
+# Warmup Iteration   3: 10.395 ±(99.9%) 0.061 ms/op
+Iteration   1: 10.301 ±(99.9%) 0.015 ms/op
+                 p0.00:   10.191 ms/op
+                 p0.50:   10.289 ms/op
+                 p0.90:   10.387 ms/op
+                 p0.95:   10.404 ms/op
+                 p0.99:   10.493 ms/op
+                 p0.999:  10.633 ms/op
+                 p0.9999: 10.633 ms/op
+                 p1.00:   10.633 ms/op
+
+Iteration   2: 10.312 ±(99.9%) 0.025 ms/op
+                 p0.00:   10.191 ms/op
+                 p0.50:   10.289 ms/op
+                 p0.90:   10.363 ms/op
+                 p0.95:   10.449 ms/op
+                 p0.99:   10.913 ms/op
+                 p0.999:  10.945 ms/op
+                 p0.9999: 10.945 ms/op
+                 p1.00:   10.945 ms/op
+
+Iteration   3: 10.379 ±(99.9%) 0.071 ms/op
+                 p0.00:   10.207 ms/op
+                 p0.50:   10.322 ms/op
+                 p0.90:   10.453 ms/op
+                 p0.95:   10.512 ms/op
+                 p0.99:   12.022 ms/op
+                 p0.999:  13.500 ms/op
+                 p0.9999: 13.500 ms/op
+                 p1.00:   13.500 ms/op
+
+Iteration   4: 10.350 ±(99.9%) 0.018 ms/op
+                 p0.00:   10.207 ms/op
+                 p0.50:   10.355 ms/op
+                 p0.90:   10.437 ms/op
+                 p0.95:   10.486 ms/op
+                 p0.99:   10.605 ms/op
+                 p0.999:  10.682 ms/op
+                 p0.9999: 10.682 ms/op
+                 p1.00:   10.682 ms/op
+
+Iteration   5: 10.356 ±(99.9%) 0.014 ms/op
+                 p0.00:   10.207 ms/op
+                 p0.50:   10.355 ms/op
+                 p0.90:   10.437 ms/op
+                 p0.95:   10.453 ms/op
+                 p0.99:   10.520 ms/op
+                 p0.999:  10.535 ms/op
+                 p0.9999: 10.535 ms/op
+                 p1.00:   10.535 ms/op
+
+
+
+Result "io.asyncplus.bench.P1FooBench.foo":
+  N = 967
+  mean =     10.340 ±(99.9%) 0.016 ms/op
+
+  Histogram, ms/op:
+    [10.000, 10.250) = 98 
+    [10.250, 10.500) = 840 
+    [10.500, 10.750) = 20 
+    [10.750, 11.000) = 4 
+    [11.000, 11.250) = 1 
+    [11.250, 11.500) = 1 
+    [11.500, 11.750) = 1 
+    [11.750, 12.000) = 1 
+    [12.000, 12.250) = 0 
+    [12.250, 12.500) = 0 
+    [12.500, 12.750) = 0 
+    [12.750, 13.000) = 0 
+    [13.000, 13.250) = 0 
+    [13.250, 13.500) = 0 
+    [13.500, 13.750) = 1 
+
+  Percentiles, ms/op:
+      p(0.0000) =     10.191 ms/op
+     p(50.0000) =     10.322 ms/op
+     p(90.0000) =     10.420 ms/op
+     p(95.0000) =     10.453 ms/op
+     p(99.0000) =     10.758 ms/op
+     p(99.9000) =     13.500 ms/op
+     p(99.9900) =     13.500 ms/op
+     p(99.9990) =     13.500 ms/op
+     p(99.9999) =     13.500 ms/op
+    p(100.0000) =     13.500 ms/op
+
+
+# JMH version: 1.37
+# VM version: JDK 21.0.13.1, OpenJDK 64-Bit Server VM, 21.0.13.1+2-1-24.04.1-Ubuntu
+# VM invoker: /usr/lib/jvm/java-21-openjdk-amd64/bin/java
+# VM options: -Djavax.net.ssl.trustStore=/etc/ssl/certs/java/cacerts -Djavax.net.ssl.trustStoreType=JKS -Dhttps.proxyHost=127.0.0.1 -Dhttps.proxyPort=40613 -Dhttp.nonProxyHosts=localhost|127.0.0.1|::1|127.*|0.*|::|169.254.*|api.anthropic.com|api-staging.anthropic.com|api-pr-preview.anthropic.com|mcp-proxy.anthropic.com|mcp-proxy-staging.anthropic.com|registry.npmjs.org|jsr.io|npm.jsr.io|pypi.org|files.pythonhosted.org|index.crates.io|proxy.golang.org|host.docker.internal|10.*|172.16.*|172.17.*|172.18.*|172.19.*|172.20.*|172.21.*|172.22.*|172.23.*|172.24.*|172.25.*|172.26.*|172.27.*|172.28.*|172.29.*|172.30.*|172.31.*|192.168.*|100.64.0.0/10|*.svc.cluster.local|*.svc.cluster.local -Djdk.http.auth.tunneling.disabledSchemes= -Djdk.http.auth.proxying.disabledSchemes= -XX:+UnlockDiagnosticVMOptions -XX:DisableIntrinsic=_base64_encodeBlock,_base64_decodeBlock
+# Blackhole mode: compiler (auto-detected, use -Djmh.blackhole.autoDetect=false to disable)
+# Warmup: 3 iterations, 1 s each
+# Measurement: 5 iterations, 2 s each
+# Timeout: 10 min per iteration
+# Threads: 1 thread, will synchronize iterations
+# Benchmark mode: Sampling time
+# Benchmark: io.asyncplus.bench.P1FooBench.foo
+# Parameters: (impl = asyncPlus)
+
+# Run progress: 58.73% complete, ETA 00:01:47
+# Fork: 1 of 1
+Picked up JAVA_TOOL_OPTIONS: -Djavax.net.ssl.trustStore=/etc/ssl/certs/java/cacerts -Djavax.net.ssl.trustStoreType=JKS -Dhttps.proxyHost=127.0.0.1 -Dhttps.proxyPort=40613 -Dhttp.nonProxyHosts=localhost|127.0.0.1|::1|127.*|0.*|::|169.254.*|api.anthropic.com|api-staging.anthropic.com|api-pr-preview.anthropic.com|mcp-proxy.anthropic.com|mcp-proxy-staging.anthropic.com|registry.npmjs.org|jsr.io|npm.jsr.io|pypi.org|files.pythonhosted.org|index.crates.io|proxy.golang.org|host.docker.internal|10.*|172.16.*|172.17.*|172.18.*|172.19.*|172.20.*|172.21.*|172.22.*|172.23.*|172.24.*|172.25.*|172.26.*|172.27.*|172.28.*|172.29.*|172.30.*|172.31.*|192.168.*|100.64.0.0/10|*.svc.cluster.local|*.svc.cluster.local -Djdk.http.auth.tunneling.disabledSchemes= -Djdk.http.auth.proxying.disabledSchemes=
+Picked up _JAVA_OPTIONS: -XX:+UnlockDiagnosticVMOptions -XX:DisableIntrinsic=_base64_encodeBlock,_base64_decodeBlock
+# Warmup Iteration   1: 21.437 ±(99.9%) 1.087 ms/op
+# Warmup Iteration   2: 21.198 ±(99.9%) 0.225 ms/op
+# Warmup Iteration   3: 21.015 ±(99.9%) 0.089 ms/op
+Iteration   1: 20.938 ±(99.9%) 0.167 ms/op
+                 p0.00:   20.546 ms/op
+                 p0.50:   20.873 ms/op
+                 p0.90:   21.112 ms/op
+                 p0.95:   21.347 ms/op
+                 p0.99:   25.231 ms/op
+                 p0.999:  25.231 ms/op
+                 p0.9999: 25.231 ms/op
+                 p1.00:   25.231 ms/op
+
+Iteration   2: 20.759 ±(99.9%) 0.259 ms/op
+                 p0.00:   20.480 ms/op
+                 p0.50:   20.644 ms/op
+                 p0.90:   20.840 ms/op
+                 p0.95:   20.876 ms/op
+                 p0.99:   27.296 ms/op
+                 p0.999:  27.296 ms/op
+                 p0.9999: 27.296 ms/op
+                 p1.00:   27.296 ms/op
+
+Iteration   3: 20.716 ±(99.9%) 0.047 ms/op
+                 p0.00:   20.447 ms/op
+                 p0.50:   20.709 ms/op
+                 p0.90:   20.880 ms/op
+                 p0.95:   20.972 ms/op
+                 p0.99:   21.168 ms/op
+                 p0.999:  21.168 ms/op
+                 p0.9999: 21.168 ms/op
+                 p1.00:   21.168 ms/op
+
+Iteration   4: 20.778 ±(99.9%) 0.045 ms/op
+                 p0.00:   20.447 ms/op
+                 p0.50:   20.775 ms/op
+                 p0.90:   20.906 ms/op
+                 p0.95:   20.972 ms/op
+                 p0.99:   21.299 ms/op
+                 p0.999:  21.299 ms/op
+                 p0.9999: 21.299 ms/op
+                 p1.00:   21.299 ms/op
+
+Iteration   5: 20.719 ±(99.9%) 0.054 ms/op
+                 p0.00:   20.480 ms/op
+                 p0.50:   20.709 ms/op
+                 p0.90:   20.873 ms/op
+                 p0.95:   20.939 ms/op
+                 p0.99:   21.823 ms/op
+                 p0.999:  21.823 ms/op
+                 p0.9999: 21.823 ms/op
+                 p1.00:   21.823 ms/op
+
+
+
+Result "io.asyncplus.bench.P1FooBench.foo":
+  N = 484
+  mean =     20.782 ±(99.9%) 0.063 ms/op
+
+  Histogram, ms/op:
+    [20.000, 20.500) = 6 
+    [20.500, 21.000) = 444 
+    [21.000, 21.500) = 29 
+    [21.500, 22.000) = 2 
+    [22.000, 22.500) = 0 
+    [22.500, 23.000) = 0 
+    [23.000, 23.500) = 0 
+    [23.500, 24.000) = 1 
+    [24.000, 24.500) = 0 
+    [24.500, 25.000) = 0 
+    [25.000, 25.500) = 1 
+    [25.500, 26.000) = 0 
+    [26.000, 26.500) = 0 
+    [26.500, 27.000) = 0 
+    [27.000, 27.500) = 1 
+
+  Percentiles, ms/op:
+      p(0.0000) =     20.447 ms/op
+     p(50.0000) =     20.742 ms/op
+     p(90.0000) =     20.939 ms/op
+     p(95.0000) =     21.062 ms/op
+     p(99.0000) =     21.684 ms/op
+     p(99.9000) =     27.296 ms/op
+     p(99.9900) =     27.296 ms/op
+     p(99.9990) =     27.296 ms/op
+     p(99.9999) =     27.296 ms/op
+    p(100.0000) =     27.296 ms/op
+
+
+# JMH version: 1.37
+# VM version: JDK 21.0.13.1, OpenJDK 64-Bit Server VM, 21.0.13.1+2-1-24.04.1-Ubuntu
+# VM invoker: /usr/lib/jvm/java-21-openjdk-amd64/bin/java
+# VM options: -Djavax.net.ssl.trustStore=/etc/ssl/certs/java/cacerts -Djavax.net.ssl.trustStoreType=JKS -Dhttps.proxyHost=127.0.0.1 -Dhttps.proxyPort=40613 -Dhttp.nonProxyHosts=localhost|127.0.0.1|::1|127.*|0.*|::|169.254.*|api.anthropic.com|api-staging.anthropic.com|api-pr-preview.anthropic.com|mcp-proxy.anthropic.com|mcp-proxy-staging.anthropic.com|registry.npmjs.org|jsr.io|npm.jsr.io|pypi.org|files.pythonhosted.org|index.crates.io|proxy.golang.org|host.docker.internal|10.*|172.16.*|172.17.*|172.18.*|172.19.*|172.20.*|172.21.*|172.22.*|172.23.*|172.24.*|172.25.*|172.26.*|172.27.*|172.28.*|172.29.*|172.30.*|172.31.*|192.168.*|100.64.0.0/10|*.svc.cluster.local|*.svc.cluster.local -Djdk.http.auth.tunneling.disabledSchemes= -Djdk.http.auth.proxying.disabledSchemes= -XX:+UnlockDiagnosticVMOptions -XX:DisableIntrinsic=_base64_encodeBlock,_base64_decodeBlock
+# Blackhole mode: compiler (auto-detected, use -Djmh.blackhole.autoDetect=false to disable)
+# Warmup: 3 iterations, 1 s each
+# Measurement: 5 iterations, 2 s each
+# Timeout: 10 min per iteration
+# Threads: 1 thread, will synchronize iterations
+# Benchmark mode: Sampling time
+# Benchmark: io.asyncplus.bench.P1FooBench.foo
+# Parameters: (impl = asyncPlusParallel)
+
+# Run progress: 63.88% complete, ETA 00:01:34
+# Fork: 1 of 1
+Picked up JAVA_TOOL_OPTIONS: -Djavax.net.ssl.trustStore=/etc/ssl/certs/java/cacerts -Djavax.net.ssl.trustStoreType=JKS -Dhttps.proxyHost=127.0.0.1 -Dhttps.proxyPort=40613 -Dhttp.nonProxyHosts=localhost|127.0.0.1|::1|127.*|0.*|::|169.254.*|api.anthropic.com|api-staging.anthropic.com|api-pr-preview.anthropic.com|mcp-proxy.anthropic.com|mcp-proxy-staging.anthropic.com|registry.npmjs.org|jsr.io|npm.jsr.io|pypi.org|files.pythonhosted.org|index.crates.io|proxy.golang.org|host.docker.internal|10.*|172.16.*|172.17.*|172.18.*|172.19.*|172.20.*|172.21.*|172.22.*|172.23.*|172.24.*|172.25.*|172.26.*|172.27.*|172.28.*|172.29.*|172.30.*|172.31.*|192.168.*|100.64.0.0/10|*.svc.cluster.local|*.svc.cluster.local -Djdk.http.auth.tunneling.disabledSchemes= -Djdk.http.auth.proxying.disabledSchemes=
+Picked up _JAVA_OPTIONS: -XX:+UnlockDiagnosticVMOptions -XX:DisableIntrinsic=_base64_encodeBlock,_base64_decodeBlock
+# Warmup Iteration   1: 10.792 ±(99.9%) 0.811 ms/op
+# Warmup Iteration   2: 10.569 ±(99.9%) 0.124 ms/op
+# Warmup Iteration   3: 10.546 ±(99.9%) 0.031 ms/op
+Iteration   1: 10.410 ±(99.9%) 0.020 ms/op
+                 p0.00:   10.224 ms/op
+                 p0.50:   10.404 ms/op
+                 p0.90:   10.519 ms/op
+                 p0.95:   10.568 ms/op
+                 p0.99:   10.617 ms/op
+                 p0.999:  10.617 ms/op
+                 p0.9999: 10.617 ms/op
+                 p1.00:   10.617 ms/op
+
+Iteration   2: 10.401 ±(99.9%) 0.038 ms/op
+                 p0.00:   10.240 ms/op
+                 p0.50:   10.387 ms/op
+                 p0.90:   10.486 ms/op
+                 p0.95:   10.551 ms/op
+                 p0.99:   10.855 ms/op
+                 p0.999:  12.272 ms/op
+                 p0.9999: 12.272 ms/op
+                 p1.00:   12.272 ms/op
+
+Iteration   3: 10.368 ±(99.9%) 0.018 ms/op
+                 p0.00:   10.256 ms/op
+                 p0.50:   10.355 ms/op
+                 p0.90:   10.469 ms/op
+                 p0.95:   10.519 ms/op
+                 p0.99:   10.589 ms/op
+                 p0.999:  10.666 ms/op
+                 p0.9999: 10.666 ms/op
+                 p1.00:   10.666 ms/op
+
+Iteration   4: 10.306 ±(99.9%) 0.011 ms/op
+                 p0.00:   10.224 ms/op
+                 p0.50:   10.289 ms/op
+                 p0.90:   10.371 ms/op
+                 p0.95:   10.387 ms/op
+                 p0.99:   10.437 ms/op
+                 p0.999:  10.453 ms/op
+                 p0.9999: 10.453 ms/op
+                 p1.00:   10.453 ms/op
+
+Iteration   5: 10.341 ±(99.9%) 0.013 ms/op
+                 p0.00:   10.240 ms/op
+                 p0.50:   10.338 ms/op
+                 p0.90:   10.420 ms/op
+                 p0.95:   10.453 ms/op
+                 p0.99:   10.504 ms/op
+                 p0.999:  10.535 ms/op
+                 p0.9999: 10.535 ms/op
+                 p1.00:   10.535 ms/op
+
+
+
+Result "io.asyncplus.bench.P1FooBench.foo":
+  N = 966
+  mean =     10.365 ±(99.9%) 0.011 ms/op
+
+  Histogram, ms/op:
+    [10.000, 10.250) = 17 
+    [10.250, 10.500) = 884 
+    [10.500, 10.750) = 63 
+    [10.750, 11.000) = 1 
+    [11.000, 11.250) = 0 
+    [11.250, 11.500) = 0 
+    [11.500, 11.750) = 0 
+    [11.750, 12.000) = 0 
+    [12.000, 12.250) = 0 
+    [12.250, 12.500) = 1 
+    [12.500, 12.750) = 0 
+
+  Percentiles, ms/op:
+      p(0.0000) =     10.224 ms/op
+     p(50.0000) =     10.355 ms/op
+     p(90.0000) =     10.469 ms/op
+     p(95.0000) =     10.513 ms/op
+     p(99.0000) =     10.617 ms/op
+     p(99.9000) =     12.272 ms/op
+     p(99.9900) =     12.272 ms/op
+     p(99.9990) =     12.272 ms/op
+     p(99.9999) =     12.272 ms/op
+    p(100.0000) =     12.272 ms/op
+
+
+# JMH version: 1.37
+# VM version: JDK 21.0.13.1, OpenJDK 64-Bit Server VM, 21.0.13.1+2-1-24.04.1-Ubuntu
+# VM invoker: /usr/lib/jvm/java-21-openjdk-amd64/bin/java
+# VM options: -Djavax.net.ssl.trustStore=/etc/ssl/certs/java/cacerts -Djavax.net.ssl.trustStoreType=JKS -Dhttps.proxyHost=127.0.0.1 -Dhttps.proxyPort=40613 -Dhttp.nonProxyHosts=localhost|127.0.0.1|::1|127.*|0.*|::|169.254.*|api.anthropic.com|api-staging.anthropic.com|api-pr-preview.anthropic.com|mcp-proxy.anthropic.com|mcp-proxy-staging.anthropic.com|registry.npmjs.org|jsr.io|npm.jsr.io|pypi.org|files.pythonhosted.org|index.crates.io|proxy.golang.org|host.docker.internal|10.*|172.16.*|172.17.*|172.18.*|172.19.*|172.20.*|172.21.*|172.22.*|172.23.*|172.24.*|172.25.*|172.26.*|172.27.*|172.28.*|172.29.*|172.30.*|172.31.*|192.168.*|100.64.0.0/10|*.svc.cluster.local|*.svc.cluster.local -Djdk.http.auth.tunneling.disabledSchemes= -Djdk.http.auth.proxying.disabledSchemes= -XX:+UnlockDiagnosticVMOptions -XX:DisableIntrinsic=_base64_encodeBlock,_base64_decodeBlock
+# Blackhole mode: compiler (auto-detected, use -Djmh.blackhole.autoDetect=false to disable)
+# Warmup: 3 iterations, 1 s each
+# Measurement: 5 iterations, 2 s each
+# Timeout: 10 min per iteration
+# Threads: 1 thread, will synchronize iterations
+# Benchmark mode: Sampling time
+# Benchmark: io.asyncplus.bench.P2AggregatorBench.page
+# Parameters: (impl = sequential)
+
+# Run progress: 69.04% complete, ETA 00:01:20
+# Fork: 1 of 1
+Picked up JAVA_TOOL_OPTIONS: -Djavax.net.ssl.trustStore=/etc/ssl/certs/java/cacerts -Djavax.net.ssl.trustStoreType=JKS -Dhttps.proxyHost=127.0.0.1 -Dhttps.proxyPort=40613 -Dhttp.nonProxyHosts=localhost|127.0.0.1|::1|127.*|0.*|::|169.254.*|api.anthropic.com|api-staging.anthropic.com|api-pr-preview.anthropic.com|mcp-proxy.anthropic.com|mcp-proxy-staging.anthropic.com|registry.npmjs.org|jsr.io|npm.jsr.io|pypi.org|files.pythonhosted.org|index.crates.io|proxy.golang.org|host.docker.internal|10.*|172.16.*|172.17.*|172.18.*|172.19.*|172.20.*|172.21.*|172.22.*|172.23.*|172.24.*|172.25.*|172.26.*|172.27.*|172.28.*|172.29.*|172.30.*|172.31.*|192.168.*|100.64.0.0/10|*.svc.cluster.local|*.svc.cluster.local -Djdk.http.auth.tunneling.disabledSchemes= -Djdk.http.auth.proxying.disabledSchemes=
+Picked up _JAVA_OPTIONS: -XX:+UnlockDiagnosticVMOptions -XX:DisableIntrinsic=_base64_encodeBlock,_base64_decodeBlock
+# Warmup Iteration   1: 77.832 ±(99.9%) 24.741 ms/op
+# Warmup Iteration   2: 77.872 ±(99.9%) 22.800 ms/op
+# Warmup Iteration   3: 91.250 ±(99.9%) 48.284 ms/op
+Iteration   1: 77.945 ±(99.9%) 20.905 ms/op
+                 p0.00:   60.752 ms/op
+                 p0.50:   68.157 ms/op
+                 p0.90:   133.405 ms/op
+                 p0.95:   164.980 ms/op
+                 p0.99:   177.734 ms/op
+                 p0.999:  177.734 ms/op
+                 p0.9999: 177.734 ms/op
+                 p1.00:   177.734 ms/op
+
+Iteration   2: 77.607 ±(99.9%) 15.507 ms/op
+                 p0.00:   60.883 ms/op
+                 p0.50:   67.764 ms/op
+                 p0.90:   114.321 ms/op
+                 p0.95:   136.577 ms/op
+                 p0.99:   139.461 ms/op
+                 p0.999:  139.461 ms/op
+                 p0.9999: 139.461 ms/op
+                 p1.00:   139.461 ms/op
+
+Iteration   3: 93.944 ±(99.9%) 27.104 ms/op
+                 p0.00:   62.521 ms/op
+                 p0.50:   69.337 ms/op
+                 p0.90:   138.150 ms/op
+                 p0.95:   174.850 ms/op
+                 p0.99:   184.025 ms/op
+                 p0.999:  184.025 ms/op
+                 p0.9999: 184.025 ms/op
+                 p1.00:   184.025 ms/op
+
+Iteration   4: 83.517 ±(99.9%) 23.693 ms/op
+                 p0.00:   61.407 ms/op
+                 p0.50:   69.206 ms/op
+                 p0.90:   144.441 ms/op
+                 p0.95:   152.437 ms/op
+                 p0.99:   154.927 ms/op
+                 p0.999:  154.927 ms/op
+                 p0.9999: 154.927 ms/op
+                 p1.00:   154.927 ms/op
+
+Iteration   5: 91.834 ±(99.9%) 26.296 ms/op
+                 p0.00:   62.783 ms/op
+                 p0.50:   71.303 ms/op
+                 p0.90:   150.025 ms/op
+                 p0.95:   151.401 ms/op
+                 p0.99:   151.519 ms/op
+                 p0.999:  151.519 ms/op
+                 p0.9999: 151.519 ms/op
+                 p1.00:   151.519 ms/op
+
+
+
+Result "io.asyncplus.bench.P2AggregatorBench.page":
+  N = 122
+  mean =     84.487 ±(99.9%) 9.122 ms/op
+
+  Histogram, ms/op:
+    [  0.000,  12.500) = 0 
+    [ 12.500,  25.000) = 0 
+    [ 25.000,  37.500) = 0 
+    [ 37.500,  50.000) = 0 
+    [ 50.000,  62.500) = 6 
+    [ 62.500,  75.000) = 80 
+    [ 75.000,  87.500) = 0 
+    [ 87.500, 100.000) = 2 
+    [100.000, 112.500) = 12 
+    [112.500, 125.000) = 5 
+    [125.000, 137.500) = 4 
+    [137.500, 150.000) = 8 
+    [150.000, 162.500) = 3 
+    [162.500, 175.000) = 0 
+    [175.000, 187.500) = 2 
+
+  Percentiles, ms/op:
+      p(0.0000) =     60.752 ms/op
+     p(50.0000) =     68.747 ms/op
+     p(90.0000) =    138.150 ms/op
+     p(95.0000) =    147.862 ms/op
+     p(99.0000) =    182.578 ms/op
+     p(99.9000) =    184.025 ms/op
+     p(99.9900) =    184.025 ms/op
+     p(99.9990) =    184.025 ms/op
+     p(99.9999) =    184.025 ms/op
+    p(100.0000) =    184.025 ms/op
+
+
+# JMH version: 1.37
+# VM version: JDK 21.0.13.1, OpenJDK 64-Bit Server VM, 21.0.13.1+2-1-24.04.1-Ubuntu
+# VM invoker: /usr/lib/jvm/java-21-openjdk-amd64/bin/java
+# VM options: -Djavax.net.ssl.trustStore=/etc/ssl/certs/java/cacerts -Djavax.net.ssl.trustStoreType=JKS -Dhttps.proxyHost=127.0.0.1 -Dhttps.proxyPort=40613 -Dhttp.nonProxyHosts=localhost|127.0.0.1|::1|127.*|0.*|::|169.254.*|api.anthropic.com|api-staging.anthropic.com|api-pr-preview.anthropic.com|mcp-proxy.anthropic.com|mcp-proxy-staging.anthropic.com|registry.npmjs.org|jsr.io|npm.jsr.io|pypi.org|files.pythonhosted.org|index.crates.io|proxy.golang.org|host.docker.internal|10.*|172.16.*|172.17.*|172.18.*|172.19.*|172.20.*|172.21.*|172.22.*|172.23.*|172.24.*|172.25.*|172.26.*|172.27.*|172.28.*|172.29.*|172.30.*|172.31.*|192.168.*|100.64.0.0/10|*.svc.cluster.local|*.svc.cluster.local -Djdk.http.auth.tunneling.disabledSchemes= -Djdk.http.auth.proxying.disabledSchemes= -XX:+UnlockDiagnosticVMOptions -XX:DisableIntrinsic=_base64_encodeBlock,_base64_decodeBlock
+# Blackhole mode: compiler (auto-detected, use -Djmh.blackhole.autoDetect=false to disable)
+# Warmup: 3 iterations, 1 s each
+# Measurement: 5 iterations, 2 s each
+# Timeout: 10 min per iteration
+# Threads: 1 thread, will synchronize iterations
+# Benchmark mode: Sampling time
+# Benchmark: io.asyncplus.bench.P2AggregatorBench.page
+# Parameters: (impl = plainJava)
+
+# Run progress: 74.20% complete, ETA 00:01:07
+# Fork: 1 of 1
+Picked up JAVA_TOOL_OPTIONS: -Djavax.net.ssl.trustStore=/etc/ssl/certs/java/cacerts -Djavax.net.ssl.trustStoreType=JKS -Dhttps.proxyHost=127.0.0.1 -Dhttps.proxyPort=40613 -Dhttp.nonProxyHosts=localhost|127.0.0.1|::1|127.*|0.*|::|169.254.*|api.anthropic.com|api-staging.anthropic.com|api-pr-preview.anthropic.com|mcp-proxy.anthropic.com|mcp-proxy-staging.anthropic.com|registry.npmjs.org|jsr.io|npm.jsr.io|pypi.org|files.pythonhosted.org|index.crates.io|proxy.golang.org|host.docker.internal|10.*|172.16.*|172.17.*|172.18.*|172.19.*|172.20.*|172.21.*|172.22.*|172.23.*|172.24.*|172.25.*|172.26.*|172.27.*|172.28.*|172.29.*|172.30.*|172.31.*|192.168.*|100.64.0.0/10|*.svc.cluster.local|*.svc.cluster.local -Djdk.http.auth.tunneling.disabledSchemes= -Djdk.http.auth.proxying.disabledSchemes=
+Picked up _JAVA_OPTIONS: -XX:+UnlockDiagnosticVMOptions -XX:DisableIntrinsic=_base64_encodeBlock,_base64_decodeBlock
+# Warmup Iteration   1: 35.223 ±(99.9%) 10.415 ms/op
+# Warmup Iteration   2: 33.719 ±(99.9%) 8.172 ms/op
+# Warmup Iteration   3: 32.768 ±(99.9%) 8.794 ms/op
+Iteration   1: 37.140 ±(99.9%) 9.649 ms/op
+                 p0.00:   21.070 ms/op
+                 p0.50:   26.853 ms/op
+                 p0.90:   61.014 ms/op
+                 p0.95:   80.151 ms/op
+                 p0.99:   119.276 ms/op
+                 p0.999:  119.276 ms/op
+                 p0.9999: 119.276 ms/op
+                 p1.00:   119.276 ms/op
+
+Iteration   2: 32.325 ±(99.9%) 6.389 ms/op
+                 p0.00:   20.939 ms/op
+                 p0.50:   26.116 ms/op
+                 p0.90:   60.326 ms/op
+                 p0.95:   65.113 ms/op
+                 p0.99:   93.323 ms/op
+                 p0.999:  93.323 ms/op
+                 p0.9999: 93.323 ms/op
+                 p1.00:   93.323 ms/op
+
+Iteration   3: 32.138 ±(99.9%) 5.772 ms/op
+                 p0.00:   20.775 ms/op
+                 p0.50:   26.903 ms/op
+                 p0.90:   49.322 ms/op
+                 p0.95:   70.281 ms/op
+                 p0.99:   76.939 ms/op
+                 p0.999:  76.939 ms/op
+                 p0.9999: 76.939 ms/op
+                 p1.00:   76.939 ms/op
+
+Iteration   4: 37.138 ±(99.9%) 9.333 ms/op
+                 p0.00:   20.906 ms/op
+                 p0.50:   27.427 ms/op
+                 p0.90:   65.339 ms/op
+                 p0.95:   85.230 ms/op
+                 p0.99:   107.086 ms/op
+                 p0.999:  107.086 ms/op
+                 p0.9999: 107.086 ms/op
+                 p1.00:   107.086 ms/op
+
+Iteration   5: 35.872 ±(99.9%) 7.694 ms/op
+                 p0.00:   21.725 ms/op
+                 p0.50:   27.492 ms/op
+                 p0.90:   61.053 ms/op
+                 p0.95:   71.893 ms/op
+                 p0.99:   102.892 ms/op
+                 p0.999:  102.892 ms/op
+                 p0.9999: 102.892 ms/op
+                 p1.00:   102.892 ms/op
+
+
+
+Result "io.asyncplus.bench.P2AggregatorBench.page":
+  N = 289
+  mean =     34.770 ±(99.9%) 3.318 ms/op
+
+  Histogram, ms/op:
+    [ 20.000,  30.000) = 199 
+    [ 30.000,  40.000) = 6 
+    [ 40.000,  50.000) = 36 
+    [ 50.000,  60.000) = 21 
+    [ 60.000,  70.000) = 13 
+    [ 70.000,  80.000) = 7 
+    [ 80.000,  90.000) = 1 
+    [ 90.000, 100.000) = 3 
+    [100.000, 110.000) = 2 
+
+  Percentiles, ms/op:
+      p(0.0000) =     20.775 ms/op
+     p(50.0000) =     26.935 ms/op
+     p(90.0000) =     58.327 ms/op
+     p(95.0000) =     70.255 ms/op
+     p(99.0000) =    103.311 ms/op
+     p(99.9000) =    119.276 ms/op
+     p(99.9900) =    119.276 ms/op
+     p(99.9990) =    119.276 ms/op
+     p(99.9999) =    119.276 ms/op
+    p(100.0000) =    119.276 ms/op
+
+
+# JMH version: 1.37
+# VM version: JDK 21.0.13.1, OpenJDK 64-Bit Server VM, 21.0.13.1+2-1-24.04.1-Ubuntu
+# VM invoker: /usr/lib/jvm/java-21-openjdk-amd64/bin/java
+# VM options: -Djavax.net.ssl.trustStore=/etc/ssl/certs/java/cacerts -Djavax.net.ssl.trustStoreType=JKS -Dhttps.proxyHost=127.0.0.1 -Dhttps.proxyPort=40613 -Dhttp.nonProxyHosts=localhost|127.0.0.1|::1|127.*|0.*|::|169.254.*|api.anthropic.com|api-staging.anthropic.com|api-pr-preview.anthropic.com|mcp-proxy.anthropic.com|mcp-proxy-staging.anthropic.com|registry.npmjs.org|jsr.io|npm.jsr.io|pypi.org|files.pythonhosted.org|index.crates.io|proxy.golang.org|host.docker.internal|10.*|172.16.*|172.17.*|172.18.*|172.19.*|172.20.*|172.21.*|172.22.*|172.23.*|172.24.*|172.25.*|172.26.*|172.27.*|172.28.*|172.29.*|172.30.*|172.31.*|192.168.*|100.64.0.0/10|*.svc.cluster.local|*.svc.cluster.local -Djdk.http.auth.tunneling.disabledSchemes= -Djdk.http.auth.proxying.disabledSchemes= -XX:+UnlockDiagnosticVMOptions -XX:DisableIntrinsic=_base64_encodeBlock,_base64_decodeBlock
+# Blackhole mode: compiler (auto-detected, use -Djmh.blackhole.autoDetect=false to disable)
+# Warmup: 3 iterations, 1 s each
+# Measurement: 5 iterations, 2 s each
+# Timeout: 10 min per iteration
+# Threads: 1 thread, will synchronize iterations
+# Benchmark mode: Sampling time
+# Benchmark: io.asyncplus.bench.P2AggregatorBench.page
+# Parameters: (impl = asyncPlus)
+
+# Run progress: 79.36% complete, ETA 00:00:53
+# Fork: 1 of 1
+Picked up JAVA_TOOL_OPTIONS: -Djavax.net.ssl.trustStore=/etc/ssl/certs/java/cacerts -Djavax.net.ssl.trustStoreType=JKS -Dhttps.proxyHost=127.0.0.1 -Dhttps.proxyPort=40613 -Dhttp.nonProxyHosts=localhost|127.0.0.1|::1|127.*|0.*|::|169.254.*|api.anthropic.com|api-staging.anthropic.com|api-pr-preview.anthropic.com|mcp-proxy.anthropic.com|mcp-proxy-staging.anthropic.com|registry.npmjs.org|jsr.io|npm.jsr.io|pypi.org|files.pythonhosted.org|index.crates.io|proxy.golang.org|host.docker.internal|10.*|172.16.*|172.17.*|172.18.*|172.19.*|172.20.*|172.21.*|172.22.*|172.23.*|172.24.*|172.25.*|172.26.*|172.27.*|172.28.*|172.29.*|172.30.*|172.31.*|192.168.*|100.64.0.0/10|*.svc.cluster.local|*.svc.cluster.local -Djdk.http.auth.tunneling.disabledSchemes= -Djdk.http.auth.proxying.disabledSchemes=
+Picked up _JAVA_OPTIONS: -XX:+UnlockDiagnosticVMOptions -XX:DisableIntrinsic=_base64_encodeBlock,_base64_decodeBlock
+# Warmup Iteration   1: 33.418 ±(99.9%) 9.678 ms/op
+# Warmup Iteration   2: 32.278 ±(99.9%) 7.658 ms/op
+# Warmup Iteration   3: 34.654 ±(99.9%) 13.554 ms/op
+Iteration   1: 38.311 ±(99.9%) 9.659 ms/op
+                 p0.00:   21.594 ms/op
+                 p0.50:   28.049 ms/op
+                 p0.90:   65.274 ms/op
+                 p0.95:   89.915 ms/op
+                 p0.99:   113.508 ms/op
+                 p0.999:  113.508 ms/op
+                 p0.9999: 113.508 ms/op
+                 p1.00:   113.508 ms/op
+
+Iteration   2: 35.393 ±(99.9%) 6.920 ms/op
+                 p0.00:   21.823 ms/op
+                 p0.50:   28.213 ms/op
+                 p0.90:   61.722 ms/op
+                 p0.95:   68.734 ms/op
+                 p0.99:   79.823 ms/op
+                 p0.999:  79.823 ms/op
+                 p0.9999: 79.823 ms/op
+                 p1.00:   79.823 ms/op
+
+Iteration   3: 32.373 ±(99.9%) 6.508 ms/op
+                 p0.00:   21.299 ms/op
+                 p0.50:   26.509 ms/op
+                 p0.90:   58.681 ms/op
+                 p0.95:   74.449 ms/op
+                 p0.99:   77.201 ms/op
+                 p0.999:  77.201 ms/op
+                 p0.9999: 77.201 ms/op
+                 p1.00:   77.201 ms/op
+
+Iteration   4: 31.335 ±(99.9%) 5.415 ms/op
+                 p0.00:   21.135 ms/op
+                 p0.50:   26.313 ms/op
+                 p0.90:   53.740 ms/op
+                 p0.95:   65.487 ms/op
+                 p0.99:   70.386 ms/op
+                 p0.999:  70.386 ms/op
+                 p0.9999: 70.386 ms/op
+                 p1.00:   70.386 ms/op
+
+Iteration   5: 32.674 ±(99.9%) 5.964 ms/op
+                 p0.00:   21.823 ms/op
+                 p0.50:   26.640 ms/op
+                 p0.90:   56.735 ms/op
+                 p0.95:   66.257 ms/op
+                 p0.99:   76.677 ms/op
+                 p0.999:  76.677 ms/op
+                 p0.9999: 76.677 ms/op
+                 p1.00:   76.677 ms/op
+
+
+
+Result "io.asyncplus.bench.P2AggregatorBench.page":
+  N = 301
+  mean =     33.871 ±(99.9%) 2.977 ms/op
+
+  Histogram, ms/op:
+    [ 20.000,  30.000) = 213 
+    [ 30.000,  40.000) = 5 
+    [ 40.000,  50.000) = 34 
+    [ 50.000,  60.000) = 24 
+    [ 60.000,  70.000) = 13 
+    [ 70.000,  80.000) = 9 
+    [ 80.000,  90.000) = 1 
+    [ 90.000, 100.000) = 0 
+    [100.000, 110.000) = 1 
+
+  Percentiles, ms/op:
+      p(0.0000) =     21.135 ms/op
+     p(50.0000) =     26.935 ms/op
+     p(90.0000) =     57.659 ms/op
+     p(95.0000) =     67.751 ms/op
+     p(99.0000) =     85.218 ms/op
+     p(99.9000) =    113.508 ms/op
+     p(99.9900) =    113.508 ms/op
+     p(99.9990) =    113.508 ms/op
+     p(99.9999) =    113.508 ms/op
+    p(100.0000) =    113.508 ms/op
+
+
+# JMH version: 1.37
+# VM version: JDK 21.0.13.1, OpenJDK 64-Bit Server VM, 21.0.13.1+2-1-24.04.1-Ubuntu
+# VM invoker: /usr/lib/jvm/java-21-openjdk-amd64/bin/java
+# VM options: -Djavax.net.ssl.trustStore=/etc/ssl/certs/java/cacerts -Djavax.net.ssl.trustStoreType=JKS -Dhttps.proxyHost=127.0.0.1 -Dhttps.proxyPort=40613 -Dhttp.nonProxyHosts=localhost|127.0.0.1|::1|127.*|0.*|::|169.254.*|api.anthropic.com|api-staging.anthropic.com|api-pr-preview.anthropic.com|mcp-proxy.anthropic.com|mcp-proxy-staging.anthropic.com|registry.npmjs.org|jsr.io|npm.jsr.io|pypi.org|files.pythonhosted.org|index.crates.io|proxy.golang.org|host.docker.internal|10.*|172.16.*|172.17.*|172.18.*|172.19.*|172.20.*|172.21.*|172.22.*|172.23.*|172.24.*|172.25.*|172.26.*|172.27.*|172.28.*|172.29.*|172.30.*|172.31.*|192.168.*|100.64.0.0/10|*.svc.cluster.local|*.svc.cluster.local -Djdk.http.auth.tunneling.disabledSchemes= -Djdk.http.auth.proxying.disabledSchemes= -XX:+UnlockDiagnosticVMOptions -XX:DisableIntrinsic=_base64_encodeBlock,_base64_decodeBlock
+# Blackhole mode: compiler (auto-detected, use -Djmh.blackhole.autoDetect=false to disable)
+# Warmup: 3 iterations, 1 s each
+# Measurement: 5 iterations, 2 s each
+# Timeout: 10 min per iteration
+# Threads: 1 thread, will synchronize iterations
+# Benchmark mode: Sampling time
+# Benchmark: io.asyncplus.bench.P3HedgeBench.get
+# Parameters: (impl = sequential)
+
+# Run progress: 84.52% complete, ETA 00:00:40
+# Fork: 1 of 1
+Picked up JAVA_TOOL_OPTIONS: -Djavax.net.ssl.trustStore=/etc/ssl/certs/java/cacerts -Djavax.net.ssl.trustStoreType=JKS -Dhttps.proxyHost=127.0.0.1 -Dhttps.proxyPort=40613 -Dhttp.nonProxyHosts=localhost|127.0.0.1|::1|127.*|0.*|::|169.254.*|api.anthropic.com|api-staging.anthropic.com|api-pr-preview.anthropic.com|mcp-proxy.anthropic.com|mcp-proxy-staging.anthropic.com|registry.npmjs.org|jsr.io|npm.jsr.io|pypi.org|files.pythonhosted.org|index.crates.io|proxy.golang.org|host.docker.internal|10.*|172.16.*|172.17.*|172.18.*|172.19.*|172.20.*|172.21.*|172.22.*|172.23.*|172.24.*|172.25.*|172.26.*|172.27.*|172.28.*|172.29.*|172.30.*|172.31.*|192.168.*|100.64.0.0/10|*.svc.cluster.local|*.svc.cluster.local -Djdk.http.auth.tunneling.disabledSchemes= -Djdk.http.auth.proxying.disabledSchemes=
+Picked up _JAVA_OPTIONS: -XX:+UnlockDiagnosticVMOptions -XX:DisableIntrinsic=_base64_encodeBlock,_base64_decodeBlock
+# Warmup Iteration   1: 8.451 ±(99.9%) 3.665 ms/op
+# Warmup Iteration   2: 8.953 ±(99.9%) 3.915 ms/op
+# Warmup Iteration   3: 12.192 ±(99.9%) 5.925 ms/op
+Iteration   1: 10.534 ±(99.9%) 3.498 ms/op
+                 p0.00:   4.141 ms/op
+                 p0.50:   5.198 ms/op
+                 p0.90:   44.460 ms/op
+                 p0.95:   48.824 ms/op
+                 p0.99:   56.644 ms/op
+                 p0.999:  59.507 ms/op
+                 p0.9999: 59.507 ms/op
+                 p1.00:   59.507 ms/op
+
+Iteration   2: 7.821 ±(99.9%) 2.235 ms/op
+                 p0.00:   4.108 ms/op
+                 p0.50:   5.165 ms/op
+                 p0.90:   6.032 ms/op
+                 p0.95:   41.815 ms/op
+                 p0.99:   56.643 ms/op
+                 p0.999:  59.376 ms/op
+                 p0.9999: 59.376 ms/op
+                 p1.00:   59.376 ms/op
+
+Iteration   3: 10.817 ±(99.9%) 3.715 ms/op
+                 p0.00:   4.116 ms/op
+                 p0.50:   5.194 ms/op
+                 p0.90:   44.040 ms/op
+                 p0.95:   50.954 ms/op
+                 p0.99:   59.112 ms/op
+                 p0.999:  59.507 ms/op
+                 p0.9999: 59.507 ms/op
+                 p1.00:   59.507 ms/op
+
+Iteration   4: 9.534 ±(99.9%) 3.102 ms/op
+                 p0.00:   4.092 ms/op
+                 p0.50:   5.136 ms/op
+                 p0.90:   38.187 ms/op
+                 p0.95:   49.784 ms/op
+                 p0.99:   58.750 ms/op
+                 p0.999:  59.179 ms/op
+                 p0.9999: 59.179 ms/op
+                 p1.00:   59.179 ms/op
+
+Iteration   5: 10.593 ±(99.9%) 3.522 ms/op
+                 p0.00:   4.080 ms/op
+                 p0.50:   5.296 ms/op
+                 p0.90:   43.549 ms/op
+                 p0.95:   50.879 ms/op
+                 p0.99:   58.752 ms/op
+                 p0.999:  59.179 ms/op
+                 p0.9999: 59.179 ms/op
+                 p1.00:   59.179 ms/op
+
+
+
+Result "io.asyncplus.bench.P3HedgeBench.get":
+  N = 1033
+  mean =      9.720 ±(99.9%) 1.396 ms/op
+
+  Histogram, ms/op:
+    [ 0.000,  5.000) = 409 
+    [ 5.000, 10.000) = 515 
+    [10.000, 15.000) = 0 
+    [15.000, 20.000) = 0 
+    [20.000, 25.000) = 0 
+    [25.000, 30.000) = 0 
+    [30.000, 35.000) = 0 
+    [35.000, 40.000) = 0 
+    [40.000, 45.000) = 35 
+    [45.000, 50.000) = 27 
+    [50.000, 55.000) = 27 
+
+  Percentiles, ms/op:
+      p(0.0000) =      4.080 ms/op
+     p(50.0000) =      5.194 ms/op
+     p(90.0000) =     41.353 ms/op
+     p(95.0000) =     48.824 ms/op
+     p(99.0000) =     58.057 ms/op
+     p(99.9000) =     59.507 ms/op
+     p(99.9900) =     59.507 ms/op
+     p(99.9990) =     59.507 ms/op
+     p(99.9999) =     59.507 ms/op
+    p(100.0000) =     59.507 ms/op
+
+
+# JMH version: 1.37
+# VM version: JDK 21.0.13.1, OpenJDK 64-Bit Server VM, 21.0.13.1+2-1-24.04.1-Ubuntu
+# VM invoker: /usr/lib/jvm/java-21-openjdk-amd64/bin/java
+# VM options: -Djavax.net.ssl.trustStore=/etc/ssl/certs/java/cacerts -Djavax.net.ssl.trustStoreType=JKS -Dhttps.proxyHost=127.0.0.1 -Dhttps.proxyPort=40613 -Dhttp.nonProxyHosts=localhost|127.0.0.1|::1|127.*|0.*|::|169.254.*|api.anthropic.com|api-staging.anthropic.com|api-pr-preview.anthropic.com|mcp-proxy.anthropic.com|mcp-proxy-staging.anthropic.com|registry.npmjs.org|jsr.io|npm.jsr.io|pypi.org|files.pythonhosted.org|index.crates.io|proxy.golang.org|host.docker.internal|10.*|172.16.*|172.17.*|172.18.*|172.19.*|172.20.*|172.21.*|172.22.*|172.23.*|172.24.*|172.25.*|172.26.*|172.27.*|172.28.*|172.29.*|172.30.*|172.31.*|192.168.*|100.64.0.0/10|*.svc.cluster.local|*.svc.cluster.local -Djdk.http.auth.tunneling.disabledSchemes= -Djdk.http.auth.proxying.disabledSchemes= -XX:+UnlockDiagnosticVMOptions -XX:DisableIntrinsic=_base64_encodeBlock,_base64_decodeBlock
+# Blackhole mode: compiler (auto-detected, use -Djmh.blackhole.autoDetect=false to disable)
+# Warmup: 3 iterations, 1 s each
+# Measurement: 5 iterations, 2 s each
+# Timeout: 10 min per iteration
+# Threads: 1 thread, will synchronize iterations
+# Benchmark mode: Sampling time
+# Benchmark: io.asyncplus.bench.P3HedgeBench.get
+# Parameters: (impl = plainJava)
+
+# Run progress: 89.68% complete, ETA 00:00:26
+# Fork: 1 of 1
+Picked up JAVA_TOOL_OPTIONS: -Djavax.net.ssl.trustStore=/etc/ssl/certs/java/cacerts -Djavax.net.ssl.trustStoreType=JKS -Dhttps.proxyHost=127.0.0.1 -Dhttps.proxyPort=40613 -Dhttp.nonProxyHosts=localhost|127.0.0.1|::1|127.*|0.*|::|169.254.*|api.anthropic.com|api-staging.anthropic.com|api-pr-preview.anthropic.com|mcp-proxy.anthropic.com|mcp-proxy-staging.anthropic.com|registry.npmjs.org|jsr.io|npm.jsr.io|pypi.org|files.pythonhosted.org|index.crates.io|proxy.golang.org|host.docker.internal|10.*|172.16.*|172.17.*|172.18.*|172.19.*|172.20.*|172.21.*|172.22.*|172.23.*|172.24.*|172.25.*|172.26.*|172.27.*|172.28.*|172.29.*|172.30.*|172.31.*|192.168.*|100.64.0.0/10|*.svc.cluster.local|*.svc.cluster.local -Djdk.http.auth.tunneling.disabledSchemes= -Djdk.http.auth.proxying.disabledSchemes=
+Picked up _JAVA_OPTIONS: -XX:+UnlockDiagnosticVMOptions -XX:DisableIntrinsic=_base64_encodeBlock,_base64_decodeBlock
+# Warmup Iteration   1: 6.093 ±(99.9%) 0.719 ms/op
+# Warmup Iteration   2: 5.946 ±(99.9%) 0.558 ms/op
+# Warmup Iteration   3: 6.117 ±(99.9%) 0.667 ms/op
+Iteration   1: 6.419 ±(99.9%) 0.556 ms/op
+                 p0.00:   4.252 ms/op
+                 p0.50:   5.583 ms/op
+                 p0.90:   12.837 ms/op
+                 p0.95:   13.922 ms/op
+                 p0.99:   18.809 ms/op
+                 p0.999:  21.987 ms/op
+                 p0.9999: 21.987 ms/op
+                 p1.00:   21.987 ms/op
+
+Iteration   2: 6.177 ±(99.9%) 0.497 ms/op
+                 p0.00:   4.194 ms/op
+                 p0.50:   5.374 ms/op
+                 p0.90:   12.501 ms/op
+                 p0.95:   13.726 ms/op
+                 p0.99:   14.402 ms/op
+                 p0.999:  21.234 ms/op
+                 p0.9999: 21.234 ms/op
+                 p1.00:   21.234 ms/op
+
+Iteration   3: 6.154 ±(99.9%) 0.531 ms/op
+                 p0.00:   4.194 ms/op
+                 p0.50:   5.329 ms/op
+                 p0.90:   12.560 ms/op
+                 p0.95:   13.675 ms/op
+                 p0.99:   19.144 ms/op
+                 p0.999:  22.643 ms/op
+                 p0.9999: 22.643 ms/op
+                 p1.00:   22.643 ms/op
+
+Iteration   4: 6.374 ±(99.9%) 0.623 ms/op
+                 p0.00:   4.182 ms/op
+                 p0.50:   5.415 ms/op
+                 p0.90:   12.706 ms/op
+                 p0.95:   14.021 ms/op
+                 p0.99:   21.812 ms/op
+                 p0.999:  22.381 ms/op
+                 p0.9999: 22.381 ms/op
+                 p1.00:   22.381 ms/op
+
+Iteration   5: 6.208 ±(99.9%) 0.595 ms/op
+                 p0.00:   4.211 ms/op
+                 p0.50:   5.370 ms/op
+                 p0.90:   11.012 ms/op
+                 p0.95:   13.591 ms/op
+                 p0.99:   22.421 ms/op
+                 p0.999:  29.098 ms/op
+                 p0.9999: 29.098 ms/op
+                 p1.00:   29.098 ms/op
+
+
+
+Result "io.asyncplus.bench.P3HedgeBench.get":
+  N = 1598
+  mean =      6.264 ±(99.9%) 0.249 ms/op
+
+  Histogram, ms/op:
+    [ 0.000,  2.500) = 0 
+    [ 2.500,  5.000) = 510 
+    [ 5.000,  7.500) = 912 
+    [ 7.500, 10.000) = 7 
+    [10.000, 12.500) = 3 
+    [12.500, 15.000) = 147 
+    [15.000, 17.500) = 0 
+    [17.500, 20.000) = 1 
+    [20.000, 22.500) = 14 
+    [22.500, 25.000) = 3 
+    [25.000, 27.500) = 0 
+
+  Percentiles, ms/op:
+      p(0.0000) =      4.182 ms/op
+     p(50.0000) =      5.415 ms/op
+     p(90.0000) =     12.601 ms/op
+     p(95.0000) =     13.714 ms/op
+     p(99.0000) =     20.939 ms/op
+     p(99.9000) =     25.231 ms/op
+     p(99.9900) =     29.098 ms/op
+     p(99.9990) =     29.098 ms/op
+     p(99.9999) =     29.098 ms/op
+    p(100.0000) =     29.098 ms/op
+
+
+# JMH version: 1.37
+# VM version: JDK 21.0.13.1, OpenJDK 64-Bit Server VM, 21.0.13.1+2-1-24.04.1-Ubuntu
+# VM invoker: /usr/lib/jvm/java-21-openjdk-amd64/bin/java
+# VM options: -Djavax.net.ssl.trustStore=/etc/ssl/certs/java/cacerts -Djavax.net.ssl.trustStoreType=JKS -Dhttps.proxyHost=127.0.0.1 -Dhttps.proxyPort=40613 -Dhttp.nonProxyHosts=localhost|127.0.0.1|::1|127.*|0.*|::|169.254.*|api.anthropic.com|api-staging.anthropic.com|api-pr-preview.anthropic.com|mcp-proxy.anthropic.com|mcp-proxy-staging.anthropic.com|registry.npmjs.org|jsr.io|npm.jsr.io|pypi.org|files.pythonhosted.org|index.crates.io|proxy.golang.org|host.docker.internal|10.*|172.16.*|172.17.*|172.18.*|172.19.*|172.20.*|172.21.*|172.22.*|172.23.*|172.24.*|172.25.*|172.26.*|172.27.*|172.28.*|172.29.*|172.30.*|172.31.*|192.168.*|100.64.0.0/10|*.svc.cluster.local|*.svc.cluster.local -Djdk.http.auth.tunneling.disabledSchemes= -Djdk.http.auth.proxying.disabledSchemes= -XX:+UnlockDiagnosticVMOptions -XX:DisableIntrinsic=_base64_encodeBlock,_base64_decodeBlock
+# Blackhole mode: compiler (auto-detected, use -Djmh.blackhole.autoDetect=false to disable)
+# Warmup: 3 iterations, 1 s each
+# Measurement: 5 iterations, 2 s each
+# Timeout: 10 min per iteration
+# Threads: 1 thread, will synchronize iterations
+# Benchmark mode: Sampling time
+# Benchmark: io.asyncplus.bench.P3HedgeBench.get
+# Parameters: (impl = asyncPlus)
+
+# Run progress: 94.83% complete, ETA 00:00:13
+# Fork: 1 of 1
+Picked up JAVA_TOOL_OPTIONS: -Djavax.net.ssl.trustStore=/etc/ssl/certs/java/cacerts -Djavax.net.ssl.trustStoreType=JKS -Dhttps.proxyHost=127.0.0.1 -Dhttps.proxyPort=40613 -Dhttp.nonProxyHosts=localhost|127.0.0.1|::1|127.*|0.*|::|169.254.*|api.anthropic.com|api-staging.anthropic.com|api-pr-preview.anthropic.com|mcp-proxy.anthropic.com|mcp-proxy-staging.anthropic.com|registry.npmjs.org|jsr.io|npm.jsr.io|pypi.org|files.pythonhosted.org|index.crates.io|proxy.golang.org|host.docker.internal|10.*|172.16.*|172.17.*|172.18.*|172.19.*|172.20.*|172.21.*|172.22.*|172.23.*|172.24.*|172.25.*|172.26.*|172.27.*|172.28.*|172.29.*|172.30.*|172.31.*|192.168.*|100.64.0.0/10|*.svc.cluster.local|*.svc.cluster.local -Djdk.http.auth.tunneling.disabledSchemes= -Djdk.http.auth.proxying.disabledSchemes=
+Picked up _JAVA_OPTIONS: -XX:+UnlockDiagnosticVMOptions -XX:DisableIntrinsic=_base64_encodeBlock,_base64_decodeBlock
+# Warmup Iteration   1: 6.511 ±(99.9%) 1.232 ms/op
+# Warmup Iteration   2: 6.869 ±(99.9%) 0.983 ms/op
+# Warmup Iteration   3: 6.153 ±(99.9%) 0.693 ms/op
+Iteration   1: 6.342 ±(99.9%) 0.566 ms/op
+                 p0.00:   4.260 ms/op
+                 p0.50:   5.472 ms/op
+                 p0.90:   12.652 ms/op
+                 p0.95:   13.997 ms/op
+                 p0.99:   21.320 ms/op
+                 p0.999:  22.381 ms/op
+                 p0.9999: 22.381 ms/op
+                 p1.00:   22.381 ms/op
+
+Iteration   2: 6.261 ±(99.9%) 0.526 ms/op
+                 p0.00:   4.317 ms/op
+                 p0.50:   5.485 ms/op
+                 p0.90:   6.528 ms/op
+                 p0.95:   13.860 ms/op
+                 p0.99:   19.684 ms/op
+                 p0.999:  22.544 ms/op
+                 p0.9999: 22.544 ms/op
+                 p1.00:   22.544 ms/op
+
+Iteration   3: 6.251 ±(99.9%) 0.568 ms/op
+                 p0.00:   4.301 ms/op
+                 p0.50:   5.435 ms/op
+                 p0.90:   6.499 ms/op
+                 p0.95:   14.053 ms/op
+                 p0.99:   21.304 ms/op
+                 p0.999:  22.577 ms/op
+                 p0.9999: 22.577 ms/op
+                 p1.00:   22.577 ms/op
+
+Iteration   4: 6.796 ±(99.9%) 0.725 ms/op
+                 p0.00:   4.260 ms/op
+                 p0.50:   5.513 ms/op
+                 p0.90:   13.337 ms/op
+                 p0.95:   14.411 ms/op
+                 p0.99:   22.221 ms/op
+                 p0.999:  22.315 ms/op
+                 p0.9999: 22.315 ms/op
+                 p1.00:   22.315 ms/op
+
+Iteration   5: 6.013 ±(99.9%) 0.453 ms/op
+                 p0.00:   4.260 ms/op
+                 p0.50:   5.407 ms/op
+                 p0.90:   6.296 ms/op
+                 p0.95:   13.209 ms/op
+                 p0.99:   14.395 ms/op
+                 p0.999:  20.972 ms/op
+                 p0.9999: 20.972 ms/op
+                 p1.00:   20.972 ms/op
+
+
+
+Result "io.asyncplus.bench.P3HedgeBench.get":
+  N = 1584
+  mean =      6.323 ±(99.9%) 0.253 ms/op
+
+  Histogram, ms/op:
+    [ 0.000,  2.500) = 0 
+    [ 2.500,  5.000) = 465 
+    [ 5.000,  7.500) = 953 
+    [ 7.500, 10.000) = 3 
+    [10.000, 12.500) = 0 
+    [12.500, 15.000) = 133 
+    [15.000, 17.500) = 7 
+    [17.500, 20.000) = 0 
+    [20.000, 22.500) = 21 
+    [22.500, 25.000) = 2 
+    [25.000, 27.500) = 0 
+
+  Percentiles, ms/op:
+      p(0.0000) =      4.260 ms/op
+     p(50.0000) =      5.464 ms/op
+     p(90.0000) =     12.607 ms/op
+     p(95.0000) =     13.914 ms/op
+     p(99.0000) =     20.972 ms/op
+     p(99.9000) =     22.558 ms/op
+     p(99.9900) =     22.577 ms/op
+     p(99.9990) =     22.577 ms/op
+     p(99.9999) =     22.577 ms/op
+    p(100.0000) =     22.577 ms/op
+
+
+# JMH version: 1.37
+# VM version: JDK 21.0.13.1, OpenJDK 64-Bit Server VM, 21.0.13.1+2-1-24.04.1-Ubuntu
+# VM invoker: /usr/lib/jvm/java-21-openjdk-amd64/bin/java
+# VM options: -Djavax.net.ssl.trustStore=/etc/ssl/certs/java/cacerts -Djavax.net.ssl.trustStoreType=JKS -Dhttps.proxyHost=127.0.0.1 -Dhttps.proxyPort=40613 -Dhttp.nonProxyHosts=localhost|127.0.0.1|::1|127.*|0.*|::|169.254.*|api.anthropic.com|api-staging.anthropic.com|api-pr-preview.anthropic.com|mcp-proxy.anthropic.com|mcp-proxy-staging.anthropic.com|registry.npmjs.org|jsr.io|npm.jsr.io|pypi.org|files.pythonhosted.org|index.crates.io|proxy.golang.org|host.docker.internal|10.*|172.16.*|172.17.*|172.18.*|172.19.*|172.20.*|172.21.*|172.22.*|172.23.*|172.24.*|172.25.*|172.26.*|172.27.*|172.28.*|172.29.*|172.30.*|172.31.*|192.168.*|100.64.0.0/10|*.svc.cluster.local|*.svc.cluster.local -Djdk.http.auth.tunneling.disabledSchemes= -Djdk.http.auth.proxying.disabledSchemes= -XX:+UnlockDiagnosticVMOptions -XX:DisableIntrinsic=_base64_encodeBlock,_base64_decodeBlock
+# Blackhole mode: compiler (auto-detected, use -Djmh.blackhole.autoDetect=false to disable)
+# Warmup: 2 iterations, single-shot each
+# Measurement: 5 iterations, single-shot each
+# Timeout: 10 min per iteration
+# Threads: 1 thread
+# Benchmark mode: Single shot invocation time
+# Benchmark: io.asyncplus.bench.P5CrawlerBench.crawl
+# Parameters: (impl = sequential)
+
+# Run progress: 99.99% complete, ETA 00:00:00
+# Fork: 1 of 1
+Picked up JAVA_TOOL_OPTIONS: -Djavax.net.ssl.trustStore=/etc/ssl/certs/java/cacerts -Djavax.net.ssl.trustStoreType=JKS -Dhttps.proxyHost=127.0.0.1 -Dhttps.proxyPort=40613 -Dhttp.nonProxyHosts=localhost|127.0.0.1|::1|127.*|0.*|::|169.254.*|api.anthropic.com|api-staging.anthropic.com|api-pr-preview.anthropic.com|mcp-proxy.anthropic.com|mcp-proxy-staging.anthropic.com|registry.npmjs.org|jsr.io|npm.jsr.io|pypi.org|files.pythonhosted.org|index.crates.io|proxy.golang.org|host.docker.internal|10.*|172.16.*|172.17.*|172.18.*|172.19.*|172.20.*|172.21.*|172.22.*|172.23.*|172.24.*|172.25.*|172.26.*|172.27.*|172.28.*|172.29.*|172.30.*|172.31.*|192.168.*|100.64.0.0/10|*.svc.cluster.local|*.svc.cluster.local -Djdk.http.auth.tunneling.disabledSchemes= -Djdk.http.auth.proxying.disabledSchemes=
+Picked up _JAVA_OPTIONS: -XX:+UnlockDiagnosticVMOptions -XX:DisableIntrinsic=_base64_encodeBlock,_base64_decodeBlock
+# Warmup Iteration   1: 6786.620 ms/op
+# Warmup Iteration   2: 7639.631 ms/op
+Iteration   1: 6642.716 ms/op
+Iteration   2: 6745.355 ms/op
+Iteration   3: 6721.781 ms/op
+Iteration   4: 6800.874 ms/op
+Iteration   5: 6743.138 ms/op
+
+
+Result "io.asyncplus.bench.P5CrawlerBench.crawl":
+  N = 5
+  mean =   6730.773 ±(99.9%) 220.485 ms/op
+
+  Histogram, ms/op:
+    [6600.000, 6625.000) = 0 
+    [6625.000, 6650.000) = 1 
+    [6650.000, 6675.000) = 0 
+    [6675.000, 6700.000) = 0 
+    [6700.000, 6725.000) = 1 
+    [6725.000, 6750.000) = 2 
+    [6750.000, 6775.000) = 0 
+    [6775.000, 6800.000) = 0 
+    [6800.000, 6825.000) = 1 
+    [6825.000, 6850.000) = 0 
+    [6850.000, 6875.000) = 0 
+
+  Percentiles, ms/op:
+      p(0.0000) =   6642.716 ms/op
+     p(50.0000) =   6743.138 ms/op
+     p(90.0000) =   6800.874 ms/op
+     p(95.0000) =   6800.874 ms/op
+     p(99.0000) =   6800.874 ms/op
+     p(99.9000) =   6800.874 ms/op
+     p(99.9900) =   6800.874 ms/op
+     p(99.9990) =   6800.874 ms/op
+     p(99.9999) =   6800.874 ms/op
+    p(100.0000) =   6800.874 ms/op
+
+
+# JMH version: 1.37
+# VM version: JDK 21.0.13.1, OpenJDK 64-Bit Server VM, 21.0.13.1+2-1-24.04.1-Ubuntu
+# VM invoker: /usr/lib/jvm/java-21-openjdk-amd64/bin/java
+# VM options: -Djavax.net.ssl.trustStore=/etc/ssl/certs/java/cacerts -Djavax.net.ssl.trustStoreType=JKS -Dhttps.proxyHost=127.0.0.1 -Dhttps.proxyPort=40613 -Dhttp.nonProxyHosts=localhost|127.0.0.1|::1|127.*|0.*|::|169.254.*|api.anthropic.com|api-staging.anthropic.com|api-pr-preview.anthropic.com|mcp-proxy.anthropic.com|mcp-proxy-staging.anthropic.com|registry.npmjs.org|jsr.io|npm.jsr.io|pypi.org|files.pythonhosted.org|index.crates.io|proxy.golang.org|host.docker.internal|10.*|172.16.*|172.17.*|172.18.*|172.19.*|172.20.*|172.21.*|172.22.*|172.23.*|172.24.*|172.25.*|172.26.*|172.27.*|172.28.*|172.29.*|172.30.*|172.31.*|192.168.*|100.64.0.0/10|*.svc.cluster.local|*.svc.cluster.local -Djdk.http.auth.tunneling.disabledSchemes= -Djdk.http.auth.proxying.disabledSchemes= -XX:+UnlockDiagnosticVMOptions -XX:DisableIntrinsic=_base64_encodeBlock,_base64_decodeBlock
+# Blackhole mode: compiler (auto-detected, use -Djmh.blackhole.autoDetect=false to disable)
+# Warmup: 2 iterations, single-shot each
+# Measurement: 5 iterations, single-shot each
+# Timeout: 10 min per iteration
+# Threads: 1 thread
+# Benchmark mode: Single shot invocation time
+# Benchmark: io.asyncplus.bench.P5CrawlerBench.crawl
+# Parameters: (impl = plainJava)
+
+# Run progress: 99.99% complete, ETA 00:00:00
+# Fork: 1 of 1
+Picked up JAVA_TOOL_OPTIONS: -Djavax.net.ssl.trustStore=/etc/ssl/certs/java/cacerts -Djavax.net.ssl.trustStoreType=JKS -Dhttps.proxyHost=127.0.0.1 -Dhttps.proxyPort=40613 -Dhttp.nonProxyHosts=localhost|127.0.0.1|::1|127.*|0.*|::|169.254.*|api.anthropic.com|api-staging.anthropic.com|api-pr-preview.anthropic.com|mcp-proxy.anthropic.com|mcp-proxy-staging.anthropic.com|registry.npmjs.org|jsr.io|npm.jsr.io|pypi.org|files.pythonhosted.org|index.crates.io|proxy.golang.org|host.docker.internal|10.*|172.16.*|172.17.*|172.18.*|172.19.*|172.20.*|172.21.*|172.22.*|172.23.*|172.24.*|172.25.*|172.26.*|172.27.*|172.28.*|172.29.*|172.30.*|172.31.*|192.168.*|100.64.0.0/10|*.svc.cluster.local|*.svc.cluster.local -Djdk.http.auth.tunneling.disabledSchemes= -Djdk.http.auth.proxying.disabledSchemes=
+Picked up _JAVA_OPTIONS: -XX:+UnlockDiagnosticVMOptions -XX:DisableIntrinsic=_base64_encodeBlock,_base64_decodeBlock
+# Warmup Iteration   1: 160.301 ms/op
+# Warmup Iteration   2: 145.084 ms/op
+Iteration   1: 156.675 ms/op
+Iteration   2: 188.099 ms/op
+Iteration   3: 153.090 ms/op
+Iteration   4: 149.393 ms/op
+Iteration   5: 153.853 ms/op
+
+
+Result "io.asyncplus.bench.P5CrawlerBench.crawl":
+  N = 5
+  mean =    160.222 ±(99.9%) 60.835 ms/op
+
+  Histogram, ms/op:
+    [140.000, 145.000) = 0 
+    [145.000, 150.000) = 1 
+    [150.000, 155.000) = 2 
+    [155.000, 160.000) = 1 
+    [160.000, 165.000) = 0 
+    [165.000, 170.000) = 0 
+    [170.000, 175.000) = 0 
+    [175.000, 180.000) = 0 
+    [180.000, 185.000) = 0 
+
+  Percentiles, ms/op:
+      p(0.0000) =    149.393 ms/op
+     p(50.0000) =    153.853 ms/op
+     p(90.0000) =    188.099 ms/op
+     p(95.0000) =    188.099 ms/op
+     p(99.0000) =    188.099 ms/op
+     p(99.9000) =    188.099 ms/op
+     p(99.9900) =    188.099 ms/op
+     p(99.9990) =    188.099 ms/op
+     p(99.9999) =    188.099 ms/op
+    p(100.0000) =    188.099 ms/op
+
+
+# JMH version: 1.37
+# VM version: JDK 21.0.13.1, OpenJDK 64-Bit Server VM, 21.0.13.1+2-1-24.04.1-Ubuntu
+# VM invoker: /usr/lib/jvm/java-21-openjdk-amd64/bin/java
+# VM options: -Djavax.net.ssl.trustStore=/etc/ssl/certs/java/cacerts -Djavax.net.ssl.trustStoreType=JKS -Dhttps.proxyHost=127.0.0.1 -Dhttps.proxyPort=40613 -Dhttp.nonProxyHosts=localhost|127.0.0.1|::1|127.*|0.*|::|169.254.*|api.anthropic.com|api-staging.anthropic.com|api-pr-preview.anthropic.com|mcp-proxy.anthropic.com|mcp-proxy-staging.anthropic.com|registry.npmjs.org|jsr.io|npm.jsr.io|pypi.org|files.pythonhosted.org|index.crates.io|proxy.golang.org|host.docker.internal|10.*|172.16.*|172.17.*|172.18.*|172.19.*|172.20.*|172.21.*|172.22.*|172.23.*|172.24.*|172.25.*|172.26.*|172.27.*|172.28.*|172.29.*|172.30.*|172.31.*|192.168.*|100.64.0.0/10|*.svc.cluster.local|*.svc.cluster.local -Djdk.http.auth.tunneling.disabledSchemes= -Djdk.http.auth.proxying.disabledSchemes= -XX:+UnlockDiagnosticVMOptions -XX:DisableIntrinsic=_base64_encodeBlock,_base64_decodeBlock
+# Blackhole mode: compiler (auto-detected, use -Djmh.blackhole.autoDetect=false to disable)
+# Warmup: 2 iterations, single-shot each
+# Measurement: 5 iterations, single-shot each
+# Timeout: 10 min per iteration
+# Threads: 1 thread
+# Benchmark mode: Single shot invocation time
+# Benchmark: io.asyncplus.bench.P5CrawlerBench.crawl
+# Parameters: (impl = asyncPlus)
+
+# Run progress: 100.00% complete, ETA 00:00:00
+# Fork: 1 of 1
+Picked up JAVA_TOOL_OPTIONS: -Djavax.net.ssl.trustStore=/etc/ssl/certs/java/cacerts -Djavax.net.ssl.trustStoreType=JKS -Dhttps.proxyHost=127.0.0.1 -Dhttps.proxyPort=40613 -Dhttp.nonProxyHosts=localhost|127.0.0.1|::1|127.*|0.*|::|169.254.*|api.anthropic.com|api-staging.anthropic.com|api-pr-preview.anthropic.com|mcp-proxy.anthropic.com|mcp-proxy-staging.anthropic.com|registry.npmjs.org|jsr.io|npm.jsr.io|pypi.org|files.pythonhosted.org|index.crates.io|proxy.golang.org|host.docker.internal|10.*|172.16.*|172.17.*|172.18.*|172.19.*|172.20.*|172.21.*|172.22.*|172.23.*|172.24.*|172.25.*|172.26.*|172.27.*|172.28.*|172.29.*|172.30.*|172.31.*|192.168.*|100.64.0.0/10|*.svc.cluster.local|*.svc.cluster.local -Djdk.http.auth.tunneling.disabledSchemes= -Djdk.http.auth.proxying.disabledSchemes=
+Picked up _JAVA_OPTIONS: -XX:+UnlockDiagnosticVMOptions -XX:DisableIntrinsic=_base64_encodeBlock,_base64_decodeBlock
+# Warmup Iteration   1: 174.227 ms/op
+# Warmup Iteration   2: 146.856 ms/op
+Iteration   1: 153.575 ms/op
+Iteration   2: 174.068 ms/op
+Iteration   3: 151.852 ms/op
+Iteration   4: 144.101 ms/op
+Iteration   5: 150.303 ms/op
+
+
+Result "io.asyncplus.bench.P5CrawlerBench.crawl":
+  N = 5
+  mean =    154.780 ±(99.9%) 43.741 ms/op
+
+  Histogram, ms/op:
+    [140.000, 142.500) = 0 
+    [142.500, 145.000) = 1 
+    [145.000, 147.500) = 0 
+    [147.500, 150.000) = 0 
+    [150.000, 152.500) = 2 
+    [152.500, 155.000) = 1 
+    [155.000, 157.500) = 0 
+    [157.500, 160.000) = 0 
+    [160.000, 162.500) = 0 
+    [162.500, 165.000) = 0 
+    [165.000, 167.500) = 0 
+    [167.500, 170.000) = 0 
+    [170.000, 172.500) = 0 
+    [172.500, 175.000) = 1 
+    [175.000, 177.500) = 0 
+
+  Percentiles, ms/op:
+      p(0.0000) =    144.101 ms/op
+     p(50.0000) =    151.852 ms/op
+     p(90.0000) =    174.068 ms/op
+     p(95.0000) =    174.068 ms/op
+     p(99.0000) =    174.068 ms/op
+     p(99.9000) =    174.068 ms/op
+     p(99.9900) =    174.068 ms/op
+     p(99.9990) =    174.068 ms/op
+     p(99.9999) =    174.068 ms/op
+    p(100.0000) =    174.068 ms/op
+
+
+# Run complete. Total time: 00:05:11
+
+REMEMBER: The numbers below are just data. To gain reusable insights, you need to follow up on
+why the numbers are the way they are. Use profilers (see -prof, -lprof), design factorial
+experiments, perform baseline and negative tests that provide experimental control, make sure
+the benchmarking environment is safe on JVM/OS/HW level, ask for reviews from the domain experts.
+Do not assume the numbers tell you what you want them to tell.
+
+NOTE: Current JVM experimentally supports Compiler Blackholes, and they are in use. Please exercise
+extra caution when trusting the results, look into the generated code to check the benchmark still
+works, and factor in a small probability of new VM bugs. Additionally, while comparisons between
+different JVMs are already problematic, the performance difference caused by different Blackhole
+modes can be very significant. Please make sure you use the consistent Blackhole mode for comparisons.
+
+Benchmark                                  (impl)    Mode   Cnt     Score     Error  Units
+P4DivideBench.exprTree                 sequential    avgt     5    64.154 ±   2.999  ms/op
+P4DivideBench.exprTree                  plainJava    avgt     5    21.720 ±   1.311  ms/op
+P4DivideBench.exprTree                  asyncPlus    avgt     5    22.562 ±   0.802  ms/op
+P4DivideBench.mergeSort                sequential    avgt     5   341.696 ±  17.931  ms/op
+P4DivideBench.mergeSort                 plainJava    avgt     5   144.047 ±   6.580  ms/op
+P4DivideBench.mergeSort                 asyncPlus    avgt     5   150.319 ±  22.635  ms/op
+P1FooBench.foo                         sequential  sample   495    20.255 ±   0.021  ms/op
+P1FooBench.foo:p0.00                   sequential  sample          20.152            ms/op
+P1FooBench.foo:p0.50                   sequential  sample          20.218            ms/op
+P1FooBench.foo:p0.90                   sequential  sample          20.316            ms/op
+P1FooBench.foo:p0.95                   sequential  sample          20.349            ms/op
+P1FooBench.foo:p0.99                   sequential  sample          21.084            ms/op
+P1FooBench.foo:p0.999                  sequential  sample          21.594            ms/op
+P1FooBench.foo:p0.9999                 sequential  sample          21.594            ms/op
+P1FooBench.foo:p1.00                   sequential  sample          21.594            ms/op
+P1FooBench.foo                    threadsAndLocks  sample   487    20.568 ±   0.038  ms/op
+P1FooBench.foo:p0.00              threadsAndLocks  sample          20.349            ms/op
+P1FooBench.foo:p0.50              threadsAndLocks  sample          20.513            ms/op
+P1FooBench.foo:p0.90              threadsAndLocks  sample          20.677            ms/op
+P1FooBench.foo:p0.95              threadsAndLocks  sample          20.775            ms/op
+P1FooBench.foo:p0.99              threadsAndLocks  sample          22.028            ms/op
+P1FooBench.foo:p0.999             threadsAndLocks  sample          23.298            ms/op
+P1FooBench.foo:p0.9999            threadsAndLocks  sample          23.298            ms/op
+P1FooBench.foo:p1.00              threadsAndLocks  sample          23.298            ms/op
+P1FooBench.foo                          plainJava  sample   487    20.615 ±   0.042  ms/op
+P1FooBench.foo:p0.00                    plainJava  sample          20.349            ms/op
+P1FooBench.foo:p0.50                    plainJava  sample          20.546            ms/op
+P1FooBench.foo:p0.90                    plainJava  sample          20.808            ms/op
+P1FooBench.foo:p0.95                    plainJava  sample          20.958            ms/op
+P1FooBench.foo:p0.99                    plainJava  sample          22.138            ms/op
+P1FooBench.foo:p0.999                   plainJava  sample          23.298            ms/op
+P1FooBench.foo:p0.9999                  plainJava  sample          23.298            ms/op
+P1FooBench.foo:p1.00                    plainJava  sample          23.298            ms/op
+P1FooBench.foo                  plainJavaParallel  sample   967    10.340 ±   0.016  ms/op
+P1FooBench.foo:p0.00            plainJavaParallel  sample          10.191            ms/op
+P1FooBench.foo:p0.50            plainJavaParallel  sample          10.322            ms/op
+P1FooBench.foo:p0.90            plainJavaParallel  sample          10.420            ms/op
+P1FooBench.foo:p0.95            plainJavaParallel  sample          10.453            ms/op
+P1FooBench.foo:p0.99            plainJavaParallel  sample          10.758            ms/op
+P1FooBench.foo:p0.999           plainJavaParallel  sample          13.500            ms/op
+P1FooBench.foo:p0.9999          plainJavaParallel  sample          13.500            ms/op
+P1FooBench.foo:p1.00            plainJavaParallel  sample          13.500            ms/op
+P1FooBench.foo                          asyncPlus  sample   484    20.782 ±   0.063  ms/op
+P1FooBench.foo:p0.00                    asyncPlus  sample          20.447            ms/op
+P1FooBench.foo:p0.50                    asyncPlus  sample          20.742            ms/op
+P1FooBench.foo:p0.90                    asyncPlus  sample          20.939            ms/op
+P1FooBench.foo:p0.95                    asyncPlus  sample          21.062            ms/op
+P1FooBench.foo:p0.99                    asyncPlus  sample          21.684            ms/op
+P1FooBench.foo:p0.999                   asyncPlus  sample          27.296            ms/op
+P1FooBench.foo:p0.9999                  asyncPlus  sample          27.296            ms/op
+P1FooBench.foo:p1.00                    asyncPlus  sample          27.296            ms/op
+P1FooBench.foo                  asyncPlusParallel  sample   966    10.365 ±   0.011  ms/op
+P1FooBench.foo:p0.00            asyncPlusParallel  sample          10.224            ms/op
+P1FooBench.foo:p0.50            asyncPlusParallel  sample          10.355            ms/op
+P1FooBench.foo:p0.90            asyncPlusParallel  sample          10.469            ms/op
+P1FooBench.foo:p0.95            asyncPlusParallel  sample          10.513            ms/op
+P1FooBench.foo:p0.99            asyncPlusParallel  sample          10.617            ms/op
+P1FooBench.foo:p0.999           asyncPlusParallel  sample          12.272            ms/op
+P1FooBench.foo:p0.9999          asyncPlusParallel  sample          12.272            ms/op
+P1FooBench.foo:p1.00            asyncPlusParallel  sample          12.272            ms/op
+P2AggregatorBench.page                 sequential  sample   122    84.487 ±   9.122  ms/op
+P2AggregatorBench.page:p0.00           sequential  sample          60.752            ms/op
+P2AggregatorBench.page:p0.50           sequential  sample          68.747            ms/op
+P2AggregatorBench.page:p0.90           sequential  sample         138.150            ms/op
+P2AggregatorBench.page:p0.95           sequential  sample         147.862            ms/op
+P2AggregatorBench.page:p0.99           sequential  sample         182.578            ms/op
+P2AggregatorBench.page:p0.999          sequential  sample         184.025            ms/op
+P2AggregatorBench.page:p0.9999         sequential  sample         184.025            ms/op
+P2AggregatorBench.page:p1.00           sequential  sample         184.025            ms/op
+P2AggregatorBench.page                  plainJava  sample   289    34.770 ±   3.318  ms/op
+P2AggregatorBench.page:p0.00            plainJava  sample          20.775            ms/op
+P2AggregatorBench.page:p0.50            plainJava  sample          26.935            ms/op
+P2AggregatorBench.page:p0.90            plainJava  sample          58.327            ms/op
+P2AggregatorBench.page:p0.95            plainJava  sample          70.255            ms/op
+P2AggregatorBench.page:p0.99            plainJava  sample         103.311            ms/op
+P2AggregatorBench.page:p0.999           plainJava  sample         119.276            ms/op
+P2AggregatorBench.page:p0.9999          plainJava  sample         119.276            ms/op
+P2AggregatorBench.page:p1.00            plainJava  sample         119.276            ms/op
+P2AggregatorBench.page                  asyncPlus  sample   301    33.871 ±   2.977  ms/op
+P2AggregatorBench.page:p0.00            asyncPlus  sample          21.135            ms/op
+P2AggregatorBench.page:p0.50            asyncPlus  sample          26.935            ms/op
+P2AggregatorBench.page:p0.90            asyncPlus  sample          57.659            ms/op
+P2AggregatorBench.page:p0.95            asyncPlus  sample          67.751            ms/op
+P2AggregatorBench.page:p0.99            asyncPlus  sample          85.218            ms/op
+P2AggregatorBench.page:p0.999           asyncPlus  sample         113.508            ms/op
+P2AggregatorBench.page:p0.9999          asyncPlus  sample         113.508            ms/op
+P2AggregatorBench.page:p1.00            asyncPlus  sample         113.508            ms/op
+P3HedgeBench.get                       sequential  sample  1033     9.720 ±   1.396  ms/op
+P3HedgeBench.get:p0.00                 sequential  sample           4.080            ms/op
+P3HedgeBench.get:p0.50                 sequential  sample           5.194            ms/op
+P3HedgeBench.get:p0.90                 sequential  sample          41.353            ms/op
+P3HedgeBench.get:p0.95                 sequential  sample          48.824            ms/op
+P3HedgeBench.get:p0.99                 sequential  sample          58.057            ms/op
+P3HedgeBench.get:p0.999                sequential  sample          59.507            ms/op
+P3HedgeBench.get:p0.9999               sequential  sample          59.507            ms/op
+P3HedgeBench.get:p1.00                 sequential  sample          59.507            ms/op
+P3HedgeBench.get                        plainJava  sample  1598     6.264 ±   0.249  ms/op
+P3HedgeBench.get:p0.00                  plainJava  sample           4.182            ms/op
+P3HedgeBench.get:p0.50                  plainJava  sample           5.415            ms/op
+P3HedgeBench.get:p0.90                  plainJava  sample          12.601            ms/op
+P3HedgeBench.get:p0.95                  plainJava  sample          13.714            ms/op
+P3HedgeBench.get:p0.99                  plainJava  sample          20.939            ms/op
+P3HedgeBench.get:p0.999                 plainJava  sample          25.231            ms/op
+P3HedgeBench.get:p0.9999                plainJava  sample          29.098            ms/op
+P3HedgeBench.get:p1.00                  plainJava  sample          29.098            ms/op
+P3HedgeBench.get                        asyncPlus  sample  1584     6.323 ±   0.253  ms/op
+P3HedgeBench.get:p0.00                  asyncPlus  sample           4.260            ms/op
+P3HedgeBench.get:p0.50                  asyncPlus  sample           5.464            ms/op
+P3HedgeBench.get:p0.90                  asyncPlus  sample          12.607            ms/op
+P3HedgeBench.get:p0.95                  asyncPlus  sample          13.914            ms/op
+P3HedgeBench.get:p0.99                  asyncPlus  sample          20.972            ms/op
+P3HedgeBench.get:p0.999                 asyncPlus  sample          22.558            ms/op
+P3HedgeBench.get:p0.9999                asyncPlus  sample          22.577            ms/op
+P3HedgeBench.get:p1.00                  asyncPlus  sample          22.577            ms/op
+P5CrawlerBench.crawl                   sequential      ss     5  6730.773 ± 220.485  ms/op
+P5CrawlerBench.crawl                    plainJava      ss     5   160.222 ±  60.835  ms/op
+P5CrawlerBench.crawl                    asyncPlus      ss     5   154.780 ±  43.741  ms/op
+
+Benchmark result is saved to results/jmh.json
