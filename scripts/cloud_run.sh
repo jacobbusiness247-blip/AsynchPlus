@@ -26,6 +26,7 @@ mvn -q -DskipTests install
 HEAP="-Xmx$(( $(free -g | awk '/Mem:/{print $2}') / 2 ))g"
 for n in $CORES; do
   echo "== $n cores" | tee -a "$OUT/progress.log"
+  rm -f results/fine/fine_${n}cores.csv   # run_fine.sh appends; start clean on this machine
   # 1. fine-grained parallelism: AsyncPlus Par vs sequential, typical 16-thread pool, expert fork/join
   STYLES="SEQUENTIAL SEQUENTIAL_PLAIN TYPICAL_16_THREADS EXPERT_FJ_CUTOFF ASYNCPLUS_PAR_LAZY ASYNCPLUS_PAR_HEARTBEAT ASYNCPLUS_PAR_DIRECT ASYNCPLUS_COMPILED ASYNCPLUS_COMPILED_LOCALS ASYNCPLUS_COMPILED_BITS ASYNCPLUS_PARFJ_LAZY" \
     scripts/run_fine.sh "$n" "$HEAP" -Dasyncplus.pin=true
