@@ -74,3 +74,15 @@ rep,cores,problem,style,median_ms,min_ms,tasks_created,peak_busy_threads,mean_bu
 2,1,mergesort,EXPERT_FJ_CUTOFF,1294.9,1101.8,2047,1,0.98,2,ok
 2,1,mergesort,ASYNCPLUS_PAR_LAZY,1565.8,1446.0,0,1,0.97,2,ok
 2,1,mergesort,ASYNCPLUS_COMPILED,1420.3,1212.4,0,1,0.97,2,ok
+1,1,strassen,SEQUENTIAL,469.6,452.4,0,1,0.97,1,ok
+1,1,strassen,TYPICAL_PARALLEL_STREAM,528.9,484.9,0,1,0.94,2,ok
+1,1,strassen,EXPERT_FJ_CUTOFF,511.1,497.0,0,1,0.96,2,ok
+1,1,strassen,ASYNCPLUS_COMPILED,582.8,574.1,0,1,0.95,2,ok
+2,1,strassen,SEQUENTIAL,488.0,448.4,0,1,0.96,1,ok
+2,1,strassen,TYPICAL_PARALLEL_STREAM,515.9,458.8,0,1,0.94,2,ok
+2,1,strassen,EXPERT_FJ_CUTOFF,513.1,502.1,0,1,0.95,2,ok
+2,1,strassen,ASYNCPLUS_COMPILED,591.8,576.8,0,1,0.94,2,ok
+3,1,strassen,SEQUENTIAL,454.3,448.3,0,1,0.97,1,ok
+3,1,strassen,TYPICAL_PARALLEL_STREAM,478.5,467.5,0,1,0.95,2,ok
+3,1,strassen,EXPERT_FJ_CUTOFF,497.1,484.9,0,1,0.96,2,ok
+3,1,strassen,ASYNCPLUS_COMPILED,627.4,573.5,0,1,0.93,2,ok

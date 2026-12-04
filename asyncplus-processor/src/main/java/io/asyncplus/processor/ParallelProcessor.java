@@ -661,6 +661,73 @@ public final class ParallelProcessor extends AbstractProcessor {
             return true;
         }
 
+        /** True if {@code s} is {@code T x = f(..);} with f a {@code @Parallel} method and no side effects. */
+        private boolean parallelLocal(StatementTree s) {
+            return s instanceof VariableTree vt && vt.getInitializer() != null
+                    && parallelCallee(vt.getInitializer()) != null && !assigns(vt.getInitializer())
+                    && !"var".equals(text(vt.getType()));
+        }
+
+        private int groupSize(List<? extends StatementTree> st, int k) {
+            int end = k;
+            List<String> names = new ArrayList<>();
+            while (end < st.size() && parallelLocal(st.get(end))) {
+                VariableTree vt = (VariableTree) st.get(end);
+                for (String nm : names) {
+                    if (mentions(vt.getInitializer(), nm)) {
+                        return end - k;
+                    }
+                }
+                names.add(vt.getName().toString());
+                end++;
+            }
+            return end - k;
+        }
+
+        /**
+         * Three or more consecutive independent local declarations, each initialized by a
+         * {@code @Parallel} call that reads none of the earlier ones (for example the seven
+         * products of Strassen's algorithm): all of them become opportunities in a balanced tree
+         * of {@code Par.both}. Returns how many statements were rewritten, or 0.
+         */
+        private int localGroup(List<? extends StatementTree> st, int k) {
+            int size = groupSize(st, k);
+            if (size < 3) {
+                return 0;
+            }
+            int n = counter[0]++;
+            StringBuilder slots = new StringBuilder();
+            StringBuilder reads = new StringBuilder();
+            List<String> thunks = new ArrayList<>();
+            for (int j = 0; j < size; j++) {
+                VariableTree vt = (VariableTree) st.get(k + j);
+                String type = text(vt.getType());
+                boolean prim = vt.getType().getKind() == Tree.Kind.PRIMITIVE_TYPE;
+                String slot = "s" + j + "$" + n;
+                slots.append(prim ? type + "[] " + slot + " = new " + type + "[1]; "
+                        : "Object[] " + slot + " = new Object[1]; ");
+                thunks.add("() -> { " + slot + "[0] = " + text(vt.getInitializer()) + "; return null; }");
+                reads.append(prim ? "" : "@SuppressWarnings(\"unchecked\") ").append(type).append(' ')
+                        .append(vt.getName()).append(" = ").append(prim ? "" : "(" + type + ") ").append(slot)
+                        .append("[0]; ");
+            }
+            int[] lam = {0};
+            String tree = bothTree(thunks, 0, size, n, lam);
+            String repl = slots + tree + "; " + reads;
+            edits.add(new Edit(pos.getStartPosition(cu, st.get(k)), pos.getEndPosition(cu, st.get(k + size - 1)),
+                    repl.strip()));
+            return size;
+        }
+
+        /** {@code Par.both} over thunks [lo, hi), as a statement-level expression. */
+        private static String bothTree(List<String> thunks, int lo, int hi, int n, int[] lam) {
+            int mid = (lo + hi) >>> 1;
+            String a = mid - lo == 1 ? thunks.get(lo) : "() -> " + bothTree(thunks, lo, mid, n, lam);
+            String b = hi - mid == 1 ? thunks.get(mid) : "() -> " + bothTree(thunks, mid, hi, n, lam);
+            int id = lam[0]++;
+            return "io.asyncplus.Par.both(" + a + ", " + b + ", (p" + id + "$" + n + ", q" + id + "$" + n + ") -> null)";
+        }
+
         private static boolean mentions(Tree t, String name) {
             boolean[] found = {false};
             new TreeScanner<Void, Void>() {
@@ -686,6 +753,8 @@ public final class ParallelProcessor extends AbstractProcessor {
                             + text(s2.getExpression()) + "; return null; }, (a$" + n + ", b$" + n + ") -> null);";
                     edits.add(new Edit(pos.getStartPosition(cu, s1), pos.getEndPosition(cu, s2), repl));
                     k++;
+                } else if (localGroup(st, k) > 0) {
+                    k += localGroup(st, k) - 1;
                 } else if (localPair(st.get(k), st.get(k + 1))) {
                     k++;
                 } else {

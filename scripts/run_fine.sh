@@ -13,7 +13,7 @@ STYLES="${STYLES:-SEQUENTIAL SEQUENTIAL_PLAIN TYPICAL_PARALLEL_STREAM TYPICAL_16
 CPUS="0-$((n-1))"
 if ! taskset -c "$CPUS" true 2>/dev/null; then CPUS=$(cat /sys/fs/cgroup/cpuset.cpus.effective 2>/dev/null || echo "0-$((n-1))"); fi
 [ -s "$OUT" ] || echo "cores,problem,style,median_ms,min_ms,tasks_created,peak_busy_threads,mean_busy_threads,threads_that_worked,check" > "$OUT"
-for p in fib queens ast sort; do
+for p in fib queens ast sort strassen; do
   for s in $STYLES; do
     taskset -c "$CPUS" java -Xmx8g -XX:ActiveProcessorCount="$n" "$@" -Donly=$p -Dstyles=$s \
       -cp "$JAR" io.asyncplus.fair.fine.FineBench 2>/dev/null | grep -v '^cores' >> "$OUT" || true

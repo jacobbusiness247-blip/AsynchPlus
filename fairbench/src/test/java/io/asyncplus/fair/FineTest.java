@@ -34,6 +34,14 @@ class FineTest {
             return null;
         });
         assertArrayEquals(expectRows, rows);
+        double[] ma = io.asyncplus.fair.fine.Strassen.random(256, 5L);
+        double[] mb = io.asyncplus.fair.fine.Strassen.random(256, 6L);
+        double[] naive = io.asyncplus.fair.fine.Strassen.naive(ma, mb, 256);
+        assertArrayEquals(naive, io.asyncplus.fair.fine.Strassen.multiply(ma, mb, 256));
+        assertArrayEquals(naive, Par.run(() -> io.asyncplus.fair.fine.StrassenPar.multiply(ma, mb, 256)));
+        assertArrayEquals(naive, io.asyncplus.fair.fine.Strassen.multiplyTopLevel(ma, mb, 256));
+        assertArrayEquals(naive, io.asyncplus.fair.fine.Strassen.multiplyForkJoin(ma, mb, 256, 128,
+                java.util.concurrent.ForkJoinPool.commonPool()));
         int[] data = Problems.randomInts(1 << 16, 2L);
         int[] expect = data.clone();
         Arrays.sort(expect);

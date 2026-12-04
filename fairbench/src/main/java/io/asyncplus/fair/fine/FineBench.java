@@ -150,6 +150,26 @@ public final class FineBench {
                 }, expect);
             }
         }
+        if (ONLY.isEmpty() || ONLY.contains("strassen")) {
+            int n = Integer.getInteger("strassen", 1024);
+            double[] a = Strassen.random(n, 1L);
+            double[] b = Strassen.random(n, 2L);
+            long expect = Strassen.checksum(Strassen.multiply(a, b, n));
+            if (want("SEQUENTIAL")) time(cores, "strassen", "SEQUENTIAL", () -> Strassen.checksum(Strassen.multiply(a, b, n)),
+                    expect, () -> 0, () -> { });
+            if (want("TYPICAL_PARALLEL_STREAM")) time(cores, "strassen", "TYPICAL_PARALLEL_STREAM",
+                    () -> Strassen.checksum(Strassen.multiplyTopLevel(a, b, n)), expect, () -> 0, () -> { });
+            if (want("EXPERT_FJ_CUTOFF")) {
+                java.util.concurrent.ForkJoinPool pool = new java.util.concurrent.ForkJoinPool(cores);
+                time(cores, "strassen", "EXPERT_FJ_CUTOFF", () -> Strassen.checksum(Strassen.multiplyForkJoin(a, b, n, 128, pool)),
+                        expect, () -> 0, () -> { });
+            }
+            if (want("ASYNCPLUS_COMPILED")) {
+                Par.setPolicy(Par.Policy.LAZY);
+                time(cores, "strassen", "ASYNCPLUS_COMPILED", () -> Strassen.checksum(Par.run(() -> StrassenPar.multiply(a, b, n))),
+                        expect, Par::tasksCreated, Par::resetTasksCreated);
+            }
+        }
         System.exit(0);
     }
 

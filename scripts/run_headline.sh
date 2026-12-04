@@ -12,7 +12,7 @@ STYLES="${STYLES:-SEQUENTIAL SEQUENTIAL_PLAIN TYPICAL_16_THREADS EXPERT_FJ_CUTOF
 CPUS="0-$((n-1))"
 [ -s "$OUT" ] || echo "rep,cores,problem,style,median_ms,min_ms,tasks_created,peak_busy_threads,mean_busy_threads,threads_that_worked,check" > "$OUT"
 for r in $(seq 1 "$reps"); do
-  for p in fib queens ast sort; do
+  for p in fib queens ast sort strassen; do
     for s in $STYLES; do
       taskset -c "$CPUS" java -Xmx8g -XX:ActiveProcessorCount="$n" -Donly=$p -Dstyles=$s \
         -cp "$JAR" io.asyncplus.fair.fine.FineBench 2>/dev/null | grep -v '^cores' | sed "s/^/$r,/" >> "$OUT" || true

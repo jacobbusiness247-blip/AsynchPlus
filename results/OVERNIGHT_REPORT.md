@@ -11,8 +11,8 @@ The VM is noisy: early in the night repeat runs differed by up to about 15%, lat
   generates a parallel twin. On the four fine-grained problems, the compiled plain code is
   now as fast as hand-tuned expert fork/join at 4 cores, within this VM's noise (median of 3
   interleaved runs): interpreter 38 vs 42 ms, N-Queens 57 vs 57 ms, mergesort 400 vs 390 ms,
-  fib 51 vs 45 ms.
-  Every one is 2.5–3.9× faster than sequential, with no thresholds, pools or threads in the
+  fib 51 vs 45 ms, Strassen matrix multiplication 197 vs 179 ms.
+  Every one is 2.5–3.5× faster than sequential, with no thresholds, pools or threads in the
   source.
 - **Real libraries are 1.6–5× faster than typical Java at 4 cores** (gzip, Jackson, a
   spreadsheet engine, Lucene), and tie expert thread-pool code with about half the lines.
@@ -154,6 +154,7 @@ repeats, each (problem, style) in its own JVM (`scripts/run_headline.sh`,
 | N-Queens 14, bitmask loop | 200 | 58 | 57 | 111 | **57** |
 | fib(38), zero work per call | 145 | **44** | 45 | 60 | 51 |
 | Mergesort 8M ints | 996 | **354** | 390 | 415 | 400 |
+| Strassen 1024×1024, 7 independent products | 483 | 228 (parallel stream, top level) | **179** | | 197 |
 | N-Queens 14, plain column loop | 542 | | | | 149 |
 
 Fork/join without a cutoff, for reference: interpreter 168, N-Queens 229, fib 708, mergesort
@@ -163,7 +164,7 @@ The plain column loop tries every column and is 2.7× slower than the bitmask lo
 sequentially; the compiled version of it is 3.6× faster than its own sequential code.
 
 **Single core**, compiled code relative to sequential (medians of 3): N-Queens 1.21×,
-mergesort 1.37×, fib 1.40×, interpreter 1.42×. Earlier single runs measured 1.1–1.25×, so
+Strassen 1.26×, mergesort 1.37×, fib 1.40×, interpreter 1.42×. Earlier single runs measured 1.1–1.25×, so
 treat these as upper bounds on this noisy VM. Before the sequential clone, compiled fib cost
 2.2× and compiled N-Queens 11×. For comparison, Cilk-5's published overhead on fib is 3.6×
 (Frigo, Leiserson and Randall, PLDI 1998), on different hardware, so this is an indication,
@@ -244,8 +245,10 @@ It recognises seven patterns:
 1. `f(x) OP g(y)`, using the allocation-free form when both calls are the same method.
 2. A call whose arguments include two `@Parallel` calls, such as `apply(op, eval(l), eval(r))`.
 3. Two consecutive call statements, such as the two recursive `sort` calls.
-4. Two independent local declarations, `T a = f(..); U b = g(..);`, when `g`'s arguments do
-   not read `a`. Works for any type.
+4. Independent local declarations, `T a = f(..); U b = g(..); ...`, when no initializer reads
+   an earlier one. Works for any type. Three or more become a balanced tree of opportunities,
+   for example the seven products of Strassen's matrix multiplication, written plainly as
+   `double[] m1 = multiply(add(a11, a22), add(b11, b22), h);` and so on.
 5. A counting or summing loop, `for (int i = A; i < B; i++) { locals; [if (C)] acc += E; }`,
    which becomes one `Par.sumLong` that splits itself while it runs.
 6. A parallel for-each: an indexed loop or `for (T x : arrayOrList)` whose last statement
