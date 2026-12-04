@@ -110,4 +110,33 @@ public final class Plain {
         }
         return count;
     }
+
+    /** Parallel for-each over a List, summing. */
+    @Parallel
+    public static long totalWeight(java.util.List<Node> trees) {
+        long total = 0;
+        for (Node t : trees) {
+            total += weight(t);
+        }
+        return total;
+    }
+
+    /** Parallel for-each over an array, with a side effect on each element only. */
+    @Parallel
+    public static void normalizeAll(long[][] rows) {
+        for (long[] row : rows) {
+            normalize(row);
+        }
+    }
+
+    @Parallel
+    public static void normalize(long[] row) {
+        long max = 1;
+        for (long x : row) {
+            max = Math.max(max, Math.abs(x));
+        }
+        for (int j = 0; j < row.length; j++) {
+            row[j] = row[j] * 1000 / max;
+        }
+    }
 }

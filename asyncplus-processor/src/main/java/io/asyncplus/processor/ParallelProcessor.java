@@ -6,6 +6,7 @@ import com.sun.source.tree.CompilationUnitTree;
 import com.sun.source.tree.ExpressionStatementTree;
 import com.sun.source.tree.AssignmentTree;
 import com.sun.source.tree.CompoundAssignmentTree;
+import com.sun.source.tree.EnhancedForLoopTree;
 import com.sun.source.tree.ExpressionTree;
 import com.sun.source.tree.ForLoopTree;
 import com.sun.source.tree.IfTree;
@@ -138,8 +139,19 @@ public final class ParallelProcessor extends AbstractProcessor {
             MethodTree mt = trees.getTree(m);
             List<Edit> edits = new ArrayList<>();
             int[] counter = {0};
-            new Rewriter(cu, pos, src, parallel, all, parName, edits, counter, m.getReturnType().getKind() == TypeKind.LONG)
-                    .scan(mt.getBody(), null);
+            Rewriter rw = new Rewriter(cu, pos, src, parallel, all, parName, edits, counter,
+                    m.getReturnType().getKind() == TypeKind.LONG);
+            for (VariableTree prm : mt.getParameters()) {
+                rw.varTypes.put(prm.getName().toString(), rw.text(prm.getType()));
+            }
+            new TreeScanner<Void, Void>() {
+                @Override
+                public Void visitVariable(VariableTree vt, Void x) {
+                    rw.varTypes.putIfAbsent(vt.getName().toString(), rw.text(vt.getType()));
+                    return super.visitVariable(vt, x);
+                }
+            }.scan(mt.getBody(), null);
+            rw.scan(mt.getBody(), null);
             rewrites += edits.size();
             if (!edits.isEmpty() && !m.getModifiers().contains(Modifier.PRIVATE)) {
                 // Sequential clone: deep inside a worker's stack of unpromoted opportunities, run the
@@ -204,6 +216,8 @@ public final class ParallelProcessor extends AbstractProcessor {
         private final List<Edit> edits;
         private final int[] counter;
         private final boolean methodReturnsLong;
+        /** Declared types of the method's parameters and locals, by name (first declaration wins). */
+        final Map<String, String> varTypes = new HashMap<>();
 
         Rewriter(CompilationUnitTree cu, SourcePositions pos, String src, Map<String, ExecutableElement> parallel,
                  Map<String, ExecutableElement> all, String parName, List<Edit> edits, int[] counter,
@@ -421,7 +435,20 @@ public final class ParallelProcessor extends AbstractProcessor {
             if (body.isEmpty()) {
                 return null;
             }
-            StringBuilder locals = new StringBuilder();
+            return loopBody(body, text(init.getInitializer()), text(cond.getRightOperand()), i, "");
+        }
+
+        /**
+         * The shared part of the loop patterns. The body is {@code locals...; [if (C)] S;} where S
+         * is {@code acc += E} (E calls a {@code @Parallel} method) or a call statement to a
+         * {@code @Parallel} method (a parallel for-each). Nothing else may be assigned.
+         * {@code prefix} declares the loop variable inside the lambda, for for-each loops.
+         */
+        private String loopBody(List<StatementTree> body, String lo, String hi, String i, String prefix) {
+            if (body.isEmpty()) {
+                return null;
+            }
+            StringBuilder locals = new StringBuilder(prefix);
             for (int k = 0; k < body.size() - 1; k++) {
                 if (!(body.get(k) instanceof VariableTree local) || local.getInitializer() == null
                         || assigns(local.getInitializer())) {
@@ -439,15 +466,72 @@ public final class ParallelProcessor extends AbstractProcessor {
                 last = it.getThenStatement() instanceof BlockTree tb && tb.getStatements().size() == 1
                         ? tb.getStatements().get(0) : it.getThenStatement();
             }
-            if (!(last instanceof ExpressionStatementTree es) || !(es.getExpression() instanceof CompoundAssignmentTree ca)
+            if (!(last instanceof ExpressionStatementTree es)) {
+                return null;
+            }
+            if (es.getExpression() instanceof MethodInvocationTree call && parallelCallee(call) != null
+                    && !assigns(call)) {
+                // parallel for-each: every iteration's call is an opportunity
+                String run = guard == null ? text(call) + "; " : "if (" + guard + ") { " + text(call) + "; } ";
+                return "io.asyncplus.Par.sumLong(" + lo + ", " + hi + ", " + i + " -> { " + locals + run
+                        + "return 0L; });";
+            }
+            if (!(es.getExpression() instanceof CompoundAssignmentTree ca)
                     || ca.getKind() != Tree.Kind.PLUS_ASSIGNMENT || !(ca.getVariable() instanceof IdentifierTree acc)
-                    || assigns(ca.getExpression()) || !callsParallel(ca.getExpression())) {
+                    || assigns(ca.getExpression()) || !callsParallel(ca.getExpression())
+                    || mentions(ca.getExpression(), acc.getName().toString())) {
                 return null;
             }
             String value = "(long) (" + text(ca.getExpression()) + ")";
             String result = guard == null ? value : "(" + guard + ") ? " + value + " : 0L";
-            return acc.getName() + " += io.asyncplus.Par.sumLong(" + text(init.getInitializer()) + ", "
-                    + text(cond.getRightOperand()) + ", " + i + " -> { " + locals + "return " + result + "; });";
+            return acc.getName() + " += io.asyncplus.Par.sumLong(" + lo + ", " + hi + ", " + i + " -> { " + locals
+                    + "return " + result + "; });";
+        }
+
+        /**
+         * {@code for (T x : arr) ...} and {@code for (T x : list) ...} over a local or parameter
+         * declared as an array or a {@code List}: the same as the indexed loop.
+         */
+        @Override
+        public Void visitEnhancedForLoop(EnhancedForLoopTree t, Void v) {
+            String repl = forEachRewrite(t);
+            if (repl == null) {
+                return super.visitEnhancedForLoop(t, v);
+            }
+            edits.add(new Edit(pos.getStartPosition(cu, t), pos.getEndPosition(cu, t), repl));
+            return null;
+        }
+
+        private String forEachRewrite(EnhancedForLoopTree t) {
+            if (!(t.getExpression() instanceof IdentifierTree src)) {
+                return null;
+            }
+            String type = varTypes.get(src.getName().toString());
+            if (type == null || "var".equals(text(t.getVariable().getType()))) {
+                return null;
+            }
+            String name = src.getName().toString();
+            int n = counter[0]++;
+            String i = "i$" + n;
+            String element;
+            String size;
+            if (type.endsWith("[]")) {
+                element = name + "[" + i + "]";
+                size = name + ".length";
+            } else if (type.matches("(java\\.util\\.)?(List|ArrayList)(<.*>)?")) {
+                element = name + ".get(" + i + ")";
+                size = name + ".size()";
+            } else {
+                return null;
+            }
+            List<StatementTree> body = new ArrayList<>();
+            if (t.getStatement() instanceof BlockTree b) {
+                body.addAll(b.getStatements());
+            } else {
+                body.add(t.getStatement());
+            }
+            String prefix = text(t.getVariable().getType()) + " " + t.getVariable().getName() + " = " + element + "; ";
+            return loopBody(body, "0", size, i, prefix);
         }
 
         /**

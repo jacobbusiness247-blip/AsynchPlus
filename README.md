@@ -78,8 +78,9 @@ public static long eval(Node n) {
 The `asyncplus-processor` annotation processor (add it to `annotationProcessorPaths`) runs
 inside `javac` and generates `<Class>Par` with the same methods running in parallel. Call
 `Par.run(() -> MyClassPar.eval(tree))`. It recognises `f(x) OP g(y)`, calls with two
-`@Parallel` arguments, consecutive call statements, independent local declarations and
-summing loops (`for (...) acc += f(i)`). Annotated code must not write shared state.
+`@Parallel` arguments, consecutive call statements, independent local declarations,
+summing and for-each loops (`for (...) acc += f(i)`, `for (T x : list) process(x)`) and
+state-walking `while` loops. Annotated code must not write shared state.
 
 The same runtime can be called by hand: `Par.bothLong(Main::fib, n - 1, n - 2, Long::sum)`,
 `Par.sumLong(0, n, i -> ...)`, `Par.both(...)`, `Par.reduce(...)`. Settings:

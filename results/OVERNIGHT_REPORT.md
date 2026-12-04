@@ -239,7 +239,7 @@ public static long queens(int n, int row, int cols, int d1, int d2) {
 }
 ```
 
-It recognises six patterns:
+It recognises seven patterns:
 
 1. `f(x) OP g(y)`, using the allocation-free form when both calls are the same method.
 2. A call whose arguments include two `@Parallel` calls, such as `apply(op, eval(l), eval(r))`.
@@ -248,7 +248,11 @@ It recognises six patterns:
    not read `a`. Works for any type.
 5. A counting or summing loop, `for (int i = A; i < B; i++) { locals; [if (C)] acc += E; }`,
    which becomes one `Par.sumLong` that splits itself while it runs.
-6. A `while` loop that walks some state and sums a `@Parallel` call that does not read that
+6. A parallel for-each: an indexed loop or `for (T x : arrayOrList)` whose last statement
+   calls a `@Parallel` method (`for (Row r : rows) normalize(r);`) or sums one
+   (`for (Node t : trees) total += weight(t);`). The array or `List` must be a parameter or a
+   local, so the processor can see its declared type.
+7. A `while` loop that walks some state and sums a `@Parallel` call that does not read that
    state, such as the bitmask loop below. The walk runs first, sequentially, recording each
    iteration's locals; then every iteration runs through one `Par.sumLong`.
 

@@ -20,6 +20,20 @@ class FineTest {
         assertEquals(Problems.evalSeq(tree), (long) Par.run(() -> PlainPar.weight(tree)));
         assertEquals(io.asyncplus.fair.fine.Plain.depth(tree), (int) Par.run(() -> PlainPar.depth(tree)));
         assertEquals(io.asyncplus.fair.fine.Plain.show(tree), Par.run(() -> PlainPar.show(tree)));
+        java.util.List<Problems.Node> forest = java.util.List.of(tree, Problems.randomTree(5000, 3L), Problems.randomTree(77, 4L));
+        assertEquals(io.asyncplus.fair.fine.Plain.totalWeight(forest), (long) Par.run(() -> PlainPar.totalWeight(forest)));
+        long[][] rows = new long[300][];
+        java.util.SplittableRandom rnd = new java.util.SplittableRandom(1);
+        for (int k = 0; k < rows.length; k++) {
+            rows[k] = rnd.longs(1 + rnd.nextInt(500), -1_000_000, 1_000_000).toArray();
+        }
+        long[][] expectRows = java.util.Arrays.stream(rows).map(long[]::clone).toArray(long[][]::new);
+        io.asyncplus.fair.fine.Plain.normalizeAll(expectRows);
+        Par.run(() -> {
+            PlainPar.normalizeAll(rows);
+            return null;
+        });
+        assertArrayEquals(expectRows, rows);
         int[] data = Problems.randomInts(1 << 16, 2L);
         int[] expect = data.clone();
         Arrays.sort(expect);
