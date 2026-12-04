@@ -289,6 +289,15 @@ depth limit was tuned on the problems with interleaved A/B runs: binary recursio
 fastest with 8 opportunities in reserve (fib 42 vs 54 ms with 6) and loops with 4–6
 (bitmask N-Queens 59 vs 79 ms with 8), hence "loops count double".
 
+**Direct evaluation of CPU-only expressions (opt-in).** With `-Dasyncplus.exprDirect=true`,
+`Expr.run()` evaluates a CPU-only expression program (values, CPU leaves, `combine`, `map`,
+`then`, `defer`) directly on the `Par` workers instead of through futures: fib as expressions
+went from 29.5 s to 6.2 s (scaled to fib(38)) and the interpreter from 1,393 to 378 ms at
+4 cores. All 97 core and project tests also pass with it on. It stays off by default because an
+I/O leaf reached through `defer` would block a worker, so independent I/O inside such a
+program could run one after another. For fine-grained CPU work, the compiler step is still
+10× faster than this.
+
 **Robustness check, more workers than cores.** With 32 workers on 4 cores (8× oversubscribed,
 as in a container that reports more CPUs than it gets) and a simulated 8-socket layout,
 compiled interpreter and mergesort stayed at 31 and 387 ms, and fib at 67 ms. N-Queens
