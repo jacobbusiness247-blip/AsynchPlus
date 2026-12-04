@@ -13,6 +13,7 @@
     <module>asyncplus-core</module>
     <module>projects</module>
     <module>benchmarks</module>
+    <module>fairbench</module>
   </modules>
 
   <properties>
