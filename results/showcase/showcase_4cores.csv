@@ -1,21 +1,21 @@
 cores,problem,style,median_ms,min_ms,peak_busy_threads,mean_busy_threads,threads_that_worked,check,notes
-4,gzip 128MB logs,TYPICAL_GZIPOUTPUTSTREAM,3011.9,2955.9,1,1.00,1,ok,
-4,gzip 128MB logs,EXPERT_THREADPOOL_BLOCKS,831.0,802.5,4,3.79,5,ok,
-4,gzip 128MB logs,ASYNCPLUS,840.9,813.2,4,3.78,5,ok,
+4,gzip 128MB logs,TYPICAL_GZIPOUTPUTSTREAM,3291.2,3084.4,1,1.00,1,ok,
+4,gzip 128MB logs,EXPERT_THREADPOOL_BLOCKS,932.9,872.5,4,3.80,5,ok,
+4,gzip 128MB logs,ASYNCPLUS,850.2,807.2,4,3.77,5,ok,
 # gzip ratio: typical 0.275, expert 0.275, asyncplus 0.275; round trip ok: true
-4,jackson write 400000 orders (123 MB),TYPICAL_OBJECTMAPPER,610.8,600.3,1,1.00,1,ok,
-4,jackson write 400000 orders (123 MB),EXPERT_THREADPOOL_CHUNKS,165.5,146.4,4,3.31,5,ok,
-4,jackson write 400000 orders (123 MB),ASYNCPLUS,153.1,146.8,4,3.16,5,ok,
-4,jackson read 400000 orders (123 MB),TYPICAL_OBJECTMAPPER,622.3,551.1,1,1.00,1,ok,
-4,jackson read 400000 orders (123 MB),EXPERT_THREADPOOL_SPECULATIVE,307.8,163.2,4,2.94,5,ok,
-4,jackson read 400000 orders (123 MB),ASYNCPLUS,300.7,267.7,4,1.80,4,ok,
-4,spreadsheet recalc (23622 formula ranges, 3023616 cells),SEQUENTIAL_POI_STYLE,133.3,126.9,1,1.00,1,ok,
-4,spreadsheet recalc (23622 formula ranges, 3023616 cells),LEVEL_PARALLEL_STREAMS,55.7,51.0,4,3.20,4,ok,
-4,spreadsheet recalc (23622 formula ranges, 3023616 cells),ASYNCPLUS_DATAFLOW,86.0,74.8,4,3.16,5,ok,
-4,lucene index 200000 docs,TYPICAL_ONE_THREAD,7090.0,6809.9,1,1.00,1,ok,
-4,lucene index 200000 docs,EXPERT_THREADPOOL,3341.4,3181.5,4,2.38,5,ok,
-4,lucene index 200000 docs,ASYNCPLUS,3260.9,3120.2,4,2.35,5,ok,
-4,lucene search 2000 queries,TYPICAL_ONE_THREAD,9935.7,9790.9,1,1.00,1,ok,
-4,lucene search 2000 queries,EXPERT_SEARCHER_WITH_EXECUTOR,9678.7,9573.2,1,1.00,1,ok,segments searched in parallel per query
-4,lucene search 2000 queries,EXPERT_THREADPOOL_QUERIES,2756.2,2397.2,4,3.98,4,ok,queries in parallel
-4,lucene search 2000 queries,ASYNCPLUS,2501.3,2246.8,4,3.99,4,ok,queries in parallel
+4,jackson write 400000 orders (123 MB),TYPICAL_OBJECTMAPPER,704.6,663.5,1,1.00,1,ok,
+4,jackson write 400000 orders (123 MB),EXPERT_THREADPOOL_CHUNKS,150.7,137.6,4,3.12,5,ok,
+4,jackson write 400000 orders (123 MB),ASYNCPLUS,141.1,138.4,4,3.14,5,ok,
+4,jackson read 400000 orders (123 MB),TYPICAL_OBJECTMAPPER,534.1,457.4,1,0.99,1,ok,
+4,jackson read 400000 orders (123 MB),EXPERT_THREADPOOL_SPECULATIVE,297.9,136.0,4,3.71,5,ok,
+4,jackson read 400000 orders (123 MB),ASYNCPLUS,329.3,161.2,4,3.51,4,ok,
+4,spreadsheet recalc (23622 formula ranges, 3023616 cells),SEQUENTIAL_POI_STYLE,164.0,158.1,1,1.00,1,ok,
+4,spreadsheet recalc (23622 formula ranges, 3023616 cells),LEVEL_PARALLEL_STREAMS,71.1,66.3,4,3.51,4,ok,
+4,spreadsheet recalc (23622 formula ranges, 3023616 cells),ASYNCPLUS_DATAFLOW,67.5,63.4,4,3.21,4,ok,
+4,lucene index 200000 docs,TYPICAL_ONE_THREAD,6649.6,6035.1,1,1.00,1,ok,
+4,lucene index 200000 docs,EXPERT_THREADPOOL,3063.8,3034.0,4,2.41,5,ok,
+4,lucene index 200000 docs,ASYNCPLUS,3115.3,2931.9,4,2.27,5,ok,
+4,lucene search 2000 queries,TYPICAL_ONE_THREAD,10069.1,9885.8,1,1.00,1,ok,
+4,lucene search 2000 queries,EXPERT_SEARCHER_WITH_EXECUTOR,9797.5,9469.9,1,1.00,1,ok,segments searched in parallel per query
+4,lucene search 2000 queries,EXPERT_THREADPOOL_QUERIES,2707.2,2588.9,4,3.97,4,ok,queries in parallel
+4,lucene search 2000 queries,ASYNCPLUS,2754.3,2555.0,4,3.98,4,ok,queries in parallel
