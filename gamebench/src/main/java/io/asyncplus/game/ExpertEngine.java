@@ -1,0 +1,80 @@
+package io.asyncplus.game;
+
+import java.util.concurrent.CompletableFuture;
+import java.util.concurrent.ForkJoinPool;
+import java.util.concurrent.RecursiveAction;
+
+/**
+ * An expert job system in the style of Unity's C# Job System: a work-stealing pool, each system
+ * scheduled as a parallel-for job over the agents with a fixed batch size (Unity's
+ * {@code innerloopBatchCount}), and the systems chained by job handles (each job depends on the
+ * previous one), completed once per frame.
+ */
+public final class ExpertEngine implements Engine {
+    /** Agents per batch; 64 is the usual recommendation for light per-entity jobs. */
+    static final int BATCH = Integer.getInteger("gamebench.batch", 64);
+    private final ForkJoinPool pool;
+
+    public ExpertEngine(int workers) {
+        this.pool = new ForkJoinPool(workers);
+    }
+
+    @Override
+    public String name() {
+        return "expert-jobsystem";
+    }
+
+    /** A job handle: completes when the job and everything it depends on has finished. */
+    private CompletableFuture<Void> schedule(World w, Job body, CompletableFuture<Void> dependsOn) {
+        Runnable job = () -> pool.invoke(new ParallelFor(w, body, 0, w.n));
+        return dependsOn == null ? CompletableFuture.runAsync(job, pool) : dependsOn.thenRunAsync(job, pool);
+    }
+
+    @Override
+    public void runSystems(World w) {
+        CompletableFuture<Void> ai = schedule(w, Systems::think, null);
+        CompletableFuture<Void> path = schedule(w, Systems::plan, ai);
+        CompletableFuture<Void> physics = schedule(w, Systems::move, path);
+        CompletableFuture<Void> anim = schedule(w, Systems::animate, physics);
+        anim.join(); // JobHandle.Complete()
+    }
+
+    /** IJobParallelFor.Execute(index). */
+    @FunctionalInterface
+    interface Job {
+        void execute(World w, int index);
+    }
+
+    private static final class ParallelFor extends RecursiveAction {
+        private final World w;
+        private final Job body;
+        private final int lo, hi;
+
+        ParallelFor(World w, Job body, int lo, int hi) {
+            this.w = w;
+            this.body = body;
+            this.lo = lo;
+            this.hi = hi;
+        }
+
+        @Override
+        protected void compute() {
+            if (hi - lo <= BATCH) {
+                for (int i = lo; i < hi; i++) {
+                    body.execute(w, i);
+                }
+                return;
+            }
+            int mid = lo + (((hi - lo) / BATCH) / 2) * BATCH;
+            if (mid == lo) {
+                mid = lo + BATCH;
+            }
+            invokeAll(new ParallelFor(w, body, lo, mid), new ParallelFor(w, body, mid, hi));
+        }
+    }
+
+    @Override
+    public void close() {
+        pool.shutdownNow();
+    }
+}

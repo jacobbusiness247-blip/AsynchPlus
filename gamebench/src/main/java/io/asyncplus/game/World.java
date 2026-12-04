@@ -1,0 +1,208 @@
+package io.asyncplus.game;
+
+import java.util.SplittableRandom;
+
+/**
+ * The game state of a skewed open-world crowd: {@code n} agents on a square map, most of them
+ * packed into a few moving "hot spots" (battles, crowded city blocks), the rest spread thinly
+ * over the map. Data is laid out as flat arrays (structure of arrays), the way data-oriented
+ * engines store components.
+ *
+ * <p>Every frame reads the <em>current</em> buffers and writes the <em>next</em> ones, and each
+ * agent's update writes only that agent's slots. So the per-agent work of a system is
+ * independent and any scheduler gives bit-identical results (checked by {@link #checksum()}),
+ * except for agents whose low-priority AI was shed under a frame budget.</p>
+ */
+public final class World {
+    // ----------------------------------------------------------------- parameters
+    public final int n;
+    /** Map side, world units. */
+    public final float size;
+    /** Neighbour radius; also the side of a spatial-grid cell. */
+    public static final float R = 8f;
+    public final int gridW;
+    /** Navigation grid for pathfinding (blocked cells are walls). */
+    public static final int NAV = 64;
+    public final float navCell;
+    public final boolean[] blocked = new boolean[NAV * NAV];
+    public final int clusters;
+    /** Share of agents that belong to a hot cluster. */
+    public final double hotShare;
+
+    // ----------------------------------------------------------------- agent state
+    public float[] px, py, vx, vy;          // current
+    public float[] nx, ny, nvx, nvy;        // next
+    public final int[] group;               // cluster index, or -1 for a wanderer
+    public final float[] offX, offY;        // formation offset inside the cluster
+    public final float[] goalX, goalY;      // wanderer goals
+    // AI output (own slots only)
+    public final float[] tx, ty;            // steering target
+    public final byte[] mode;               // 0 wander, 1 hold formation, 2 flee crowd, 3 regroup
+    public final byte[] shed;               // 1 if this frame's AI was skipped (stale decision reused)
+    // pathfinding output
+    public final float[] wayX, wayY;
+    // animation output
+    public final float[] phase, pose;
+
+    // ----------------------------------------------------------------- spatial grid (built once per frame)
+    public final int[] cellStart;           // gridW*gridW + 1
+    public final int[] cellAgents;          // agents ordered by cell
+    private final int[] cellOf;
+
+    // ----------------------------------------------------------------- per-frame globals (read-only during systems)
+    public int frame;
+    public final float[] cx, cy;            // cluster centres this frame
+    public float camX, camY;
+    /** Low-priority AI (agents far from the camera) is skipped after this time, if budgeted. */
+    public volatile long aiDeadline = Long.MAX_VALUE;
+    public boolean budgeted;
+
+    public World(int n, int clusters, double hotShare, long seed) {
+        this.n = n;
+        this.clusters = clusters;
+        this.hotShare = hotShare;
+        // keep the average density of the default scene (50,000 agents on a 2048 map) as n grows
+        this.size = (float) (2048 * Math.sqrt(n / 50_000.0));
+        this.gridW = (int) Math.ceil(size / R);
+        this.navCell = size / NAV;
+        px = new float[n]; py = new float[n]; vx = new float[n]; vy = new float[n];
+        nx = new float[n]; ny = new float[n]; nvx = new float[n]; nvy = new float[n];
+        group = new int[n];
+        offX = new float[n]; offY = new float[n];
+        goalX = new float[n]; goalY = new float[n];
+        tx = new float[n]; ty = new float[n]; mode = new byte[n]; shed = new byte[n];
+        wayX = new float[n]; wayY = new float[n];
+        phase = new float[n]; pose = new float[n];
+        cellStart = new int[gridW * gridW + 1];
+        cellAgents = new int[n];
+        cellOf = new int[n];
+        cx = new float[clusters];
+        cy = new float[clusters];
+
+        SplittableRandom r = new SplittableRandom(seed);
+        // walls: random rectangles on the navigation grid, about 12% of the map
+        for (int k = 0; k < 40; k++) {
+            int x0 = r.nextInt(NAV), y0 = r.nextInt(NAV);
+            boolean horizontal = r.nextBoolean();
+            int len = 4 + r.nextInt(12);
+            for (int t = 0; t < len; t++) {
+                int x = horizontal ? x0 + t : x0, y = horizontal ? y0 : y0 + t;
+                if (x < NAV && y < NAV) {
+                    blocked[y * NAV + x] = true;
+                }
+            }
+        }
+        updateClusters();
+        int hot = (int) (n * hotShare);
+        float spread = size * 0.06f;
+        for (int i = 0; i < n; i++) {
+            if (i < hot) {
+                // spawned battle by battle, so each cluster's agents are consecutive entities
+                int g = (int) ((long) i * clusters / hot);
+                group[i] = g;
+                offX[i] = (float) (r.nextGaussian() * spread);
+                offY[i] = (float) (r.nextGaussian() * spread);
+                px[i] = clamp(cx[g] + offX[i]);
+                py[i] = clamp(cy[g] + offY[i]);
+            } else {
+                group[i] = -1;
+                px[i] = (float) (r.nextDouble() * size);
+                py[i] = (float) (r.nextDouble() * size);
+                goalX[i] = (float) (r.nextDouble() * size);
+                goalY[i] = (float) (r.nextDouble() * size);
+            }
+            tx[i] = px[i];
+            ty[i] = py[i];
+            wayX[i] = px[i];
+            wayY[i] = py[i];
+            phase[i] = (float) r.nextDouble();
+        }
+    }
+
+    float clamp(float v) {
+        return Math.max(1f, Math.min(size - 1f, v));
+    }
+
+    /** Hot spots drift slowly across the map, so the busy region changes over time. */
+    void updateClusters() {
+        for (int g = 0; g < clusters; g++) {
+            double a = frame * 0.004 + g * 2.0944;
+            double rad = size * (0.18 + 0.08 * g);
+            cx[g] = (float) (size / 2 + rad * Math.cos(a));
+            cy[g] = (float) (size / 2 + rad * Math.sin(a * (1 + 0.3 * g)));
+        }
+        camX = cx[0];
+        camY = cy[0];
+    }
+
+    public int cellIndex(float x, float y) {
+        int gx = Math.min(gridW - 1, Math.max(0, (int) (x / R)));
+        int gy = Math.min(gridW - 1, Math.max(0, (int) (y / R)));
+        return gy * gridW + gx;
+    }
+
+    public int navIndex(float x, float y) {
+        int gx = Math.min(NAV - 1, Math.max(0, (int) (x / navCell)));
+        int gy = Math.min(NAV - 1, Math.max(0, (int) (y / navCell)));
+        return gy * NAV + gx;
+    }
+
+    /**
+     * Start of a frame, identical for every engine and sequential: move the hot spots and
+     * rebuild the spatial grid (a counting sort of agents by cell).
+     */
+    public void beginFrame() {
+        updateClusters();
+        int[] start = cellStart;
+        java.util.Arrays.fill(start, 0);
+        for (int i = 0; i < n; i++) {
+            int c = cellIndex(px[i], py[i]);
+            cellOf[i] = c;
+            start[c + 1]++;
+        }
+        for (int c = 0; c < start.length - 1; c++) {
+            start[c + 1] += start[c];
+        }
+        int[] fill = cellAgents;
+        int[] cursor = java.util.Arrays.copyOf(start, start.length - 1);
+        for (int i = 0; i < n; i++) {
+            fill[cursor[cellOf[i]]++] = i;
+        }
+    }
+
+    /** End of a frame: the next buffers become current. */
+    public void endFrame() {
+        float[] t;
+        t = px; px = nx; nx = t;
+        t = py; py = ny; ny = t;
+        t = vx; vx = nvx; nvx = t;
+        t = vy; vy = nvy; nvy = t;
+        frame++;
+    }
+
+    public int shedCount() {
+        int s = 0;
+        for (int i = 0; i < n; i++) {
+            s += shed[i];
+        }
+        return s;
+    }
+
+    public boolean lowPriority(int i) {
+        float dx = px[i] - camX, dy = py[i] - camY;
+        return dx * dx + dy * dy > (size * 0.25f) * (size * 0.25f);
+    }
+
+    /** Order-independent fingerprint of the state, to check that every engine computes the same frames. */
+    public long checksum() {
+        long h = 0;
+        for (int i = 0; i < n; i++) {
+            long v = Float.floatToIntBits(px[i]) * 31L + Float.floatToIntBits(py[i]);
+            v = v * 31 + Float.floatToIntBits(vx[i]);
+            v = v * 31 + Float.floatToIntBits(pose[i]);
+            v = v * 31 + Float.floatToIntBits(wayX[i]) + mode[i];
+            h += v * (2 * i + 1);
+        }
+        return h;
+    }
+}
