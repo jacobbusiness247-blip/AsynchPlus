@@ -104,6 +104,58 @@ public final class Async {
                 .thenApply(l -> f.apply((A) l.get(0), (B) l.get(1))));
     }
 
+    @FunctionalInterface
+    public interface Fn3<A, B, C, R> {
+        R apply(A a, B b, C c);
+    }
+
+    @FunctionalInterface
+    public interface Fn4<A, B, C, D, R> {
+        R apply(A a, B b, C c, D d);
+    }
+
+    @FunctionalInterface
+    public interface Fn5<A, B, C, D, E, R> {
+        R apply(A a, B b, C c, D d, E e);
+    }
+
+    @FunctionalInterface
+    public interface Fn6<A, B, C, D, E, F, R> {
+        R apply(A a, B b, C c, D d, E e, F f);
+    }
+
+    /** Evaluates three expressions in parallel and combines their values. */
+    @SuppressWarnings("unchecked")
+    public static <A, B, C, R> Expr<R> combine(Expr<A> a, Expr<B> b, Expr<C> c, Fn3<A, B, C, R> fn) {
+        return new Expr<>(ctx -> Eval.<Object>parList(ctx, List.of(a, b, c))
+                .thenApply(l -> fn.apply((A) l.get(0), (B) l.get(1), (C) l.get(2))));
+    }
+
+    /** Evaluates four expressions in parallel and combines their values. */
+    @SuppressWarnings("unchecked")
+    public static <A, B, C, D, R> Expr<R> combine(Expr<A> a, Expr<B> b, Expr<C> c, Expr<D> d,
+                                                  Fn4<A, B, C, D, R> fn) {
+        return new Expr<>(ctx -> Eval.<Object>parList(ctx, List.of(a, b, c, d))
+                .thenApply(l -> fn.apply((A) l.get(0), (B) l.get(1), (C) l.get(2), (D) l.get(3))));
+    }
+
+    /** Evaluates five expressions in parallel and combines their values. */
+    @SuppressWarnings("unchecked")
+    public static <A, B, C, D, E, R> Expr<R> combine(Expr<A> a, Expr<B> b, Expr<C> c, Expr<D> d, Expr<E> e,
+                                                     Fn5<A, B, C, D, E, R> fn) {
+        return new Expr<>(ctx -> Eval.<Object>parList(ctx, List.of(a, b, c, d, e))
+                .thenApply(l -> fn.apply((A) l.get(0), (B) l.get(1), (C) l.get(2), (D) l.get(3), (E) l.get(4))));
+    }
+
+    /** Evaluates six expressions in parallel and combines their values. */
+    @SuppressWarnings("unchecked")
+    public static <A, B, C, D, E, F, R> Expr<R> combine(Expr<A> a, Expr<B> b, Expr<C> c, Expr<D> d, Expr<E> e,
+                                                        Expr<F> f, Fn6<A, B, C, D, E, F, R> fn) {
+        return new Expr<>(ctx -> Eval.<Object>parList(ctx, List.of(a, b, c, d, e, f))
+                .thenApply(l -> fn.apply((A) l.get(0), (B) l.get(1), (C) l.get(2), (D) l.get(3), (E) l.get(4),
+                        (F) l.get(5))));
+    }
+
     /**
      * Concurrent Pair Expression (operator {@code |~|}): evaluates both expressions
      * concurrently and returns the value of the one that produces a value first.
@@ -268,6 +320,22 @@ public final class Async {
                 acc = op.apply(acc, v);
             }
             return acc;
+        });
+    }
+
+    /**
+     * Evaluates {@code body} once a permit from {@code limiter} is free, and returns the
+     * permit when it completes. Waiting holds no thread.
+     */
+    public static <T> Expr<T> limit(Limiter limiter, Expr<T> body) {
+        return new Expr<>(ctx -> {
+            CompletableFuture<Void> permit = limiter.acquire();
+            Runnable hook = () -> permit.cancel(false);
+            ctx.onCancel(hook);
+            return permit.thenCompose(v -> {
+                ctx.removeOnCancel(hook);
+                return body.eval(ctx).whenComplete((r, e) -> limiter.release());
+            });
         });
     }
 

@@ -11,6 +11,7 @@ final class Vars {
     private static final Object NULL = new Object();
     private final Vars outer;
     private final Map<Var<?>, Object> values = new ConcurrentHashMap<>();
+    private final Map<Object, java.util.concurrent.CompletableFuture<?>> shared;
 
     Vars() {
         this(null);
@@ -18,6 +19,20 @@ final class Vars {
 
     Vars(Vars outer) {
         this.outer = outer;
+        this.shared = outer == null ? new ConcurrentHashMap<>() : outer.shared;
+        this.claimed = outer == null ? ConcurrentHashMap.newKeySet() : outer.claimed;
+    }
+
+    private final java.util.Set<Object> claimed;
+
+    /** Returns true exactly once per key: the caller that should start the shared evaluation. */
+    boolean claim(Object key) {
+        return claimed.add(key);
+    }
+
+    /** Results of {@link Expr#shared()} expressions, one per evaluation. */
+    Map<Object, java.util.concurrent.CompletableFuture<?>> shared() {
+        return shared;
     }
 
     <T> void put(Var<T> var, T value) {
