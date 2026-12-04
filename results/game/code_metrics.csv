@@ -1,0 +1,7 @@
+implementation,scheduling_loc,concurrency_constructs
+sequential,13,
+typical-fixed-regions,66,ExecutorServicex1 Futurex2
+expert-jobsystem,56,ForkJoinPoolx2 RecursiveActionx1 CompletableFuturex7 invokeAllx1 BATCHx5
+artemis (systems + world setup),73,Artemis-odb ECS
+artemis-asyncplus (scheduler swap only),15,Par.runx1 Par.sumLongx1
+asyncplus (engine + @Parallel annotations),31,Par.runx1 @Parallelx8 (4 loops + the 4 per-agent functions they call)
