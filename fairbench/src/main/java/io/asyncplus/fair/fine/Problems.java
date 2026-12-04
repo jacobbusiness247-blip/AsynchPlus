@@ -34,6 +34,11 @@ public final class Problems {
         return f.bothLong(() -> fib(f, n - 1, cutoff), () -> fib(f, n - 2, cutoff), Long::sum);
     }
 
+    /** AsyncPlus, allocation-free form: no cutoff, written like the sequential code. */
+    public static long fibPar(int n) {
+        return n < 2 ? n : io.asyncplus.Par.bothLong(Problems::fibPar, n - 1, n - 2, Long::sum);
+    }
+
     public static Expr<Long> fibExpr(int n) {
         if (n < 2) {
             return of((long) n);
@@ -181,6 +186,14 @@ public final class Problems {
             return evalSeq(n);
         }
         return f.bothLong(() -> eval(f, n.left, cutoff), () -> eval(f, n.right, cutoff), (a, b) -> apply(n.op, a, b));
+    }
+
+    private static final java.util.function.LongBinaryOperator[] OPS = {
+        null, Long::sum, (a, b) -> a * (b | 1), (a, b) -> a ^ b};
+
+    /** AsyncPlus, allocation-free form: no cutoff, written like the sequential code. */
+    public static long evalPar(Node n) {
+        return n.op == 0 ? leaf(n.value) : io.asyncplus.Par.bothLong(Problems::evalPar, n.left, n.right, OPS[n.op]);
     }
 
     public static Expr<Long> evalExpr(Node n) {

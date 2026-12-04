@@ -252,6 +252,9 @@ public final class Scheduler {
         // latent opportunities (owner only)
         Object[] latent = new Object[64];
         Job[] promoted = new Job[64];
+        byte[] kind = new byte[64];
+        int[] intArg = new int[64];
+        Object[] objArg = new Object[64];
         int top;
         int oldest;
         int countdown = 32;

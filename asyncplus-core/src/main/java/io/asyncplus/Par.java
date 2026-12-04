@@ -8,6 +8,8 @@ import java.util.function.BiFunction;
 import java.util.function.IntFunction;
 import java.util.function.LongBinaryOperator;
 import java.util.function.LongSupplier;
+import java.util.function.IntToLongFunction;
+import java.util.function.ToLongFunction;
 import java.util.function.Supplier;
 
 /**
@@ -174,6 +176,70 @@ public final class Par {
         return f.applyAsLong(va, vb);
     }
 
+    /**
+     * Allocation-free form for the most common shape of divide and conquer, the same function
+     * on two arguments: {@code f(g(x), g(y))}. With a non-capturing {@code g} (a static method
+     * reference) nothing is allocated unless the opportunity is promoted.
+     */
+    public static long bothLong(IntToLongFunction g, int x, int y, LongBinaryOperator f) {
+        if (!(Thread.currentThread() instanceof Worker w) || policy == Policy.EAGER || policy == Policy.SPLIT) {
+            return bothLong(() -> g.applyAsLong(x), () -> g.applyAsLong(y), f);
+        }
+        int slot = pushArg(w, g, y);
+        Policy p = policy;
+        if (p != Policy.NONE && --w.countdown <= 0) {
+            w.countdown = CHECK_EVERY;
+            maybePromote(w, p);
+        }
+        long va;
+        try {
+            va = g.applyAsLong(x);
+        } catch (RuntimeException | Error e) {
+            abandon(w, slot);
+            throw e;
+        }
+        Job t = pop(w, slot);
+        long vb;
+        if (t == null) {
+            vb = g.applyAsLong(y);
+        } else {
+            @SuppressWarnings("unchecked")
+            ValueJob<Long> lt = (ValueJob<Long>) t;
+            vb = takeBack(w, lt, () -> g.applyAsLong(y));
+        }
+        return f.applyAsLong(va, vb);
+    }
+
+    /** Allocation-free form for object arguments: {@code f(g(x), g(y))}. */
+    public static <T> long bothLong(ToLongFunction<? super T> g, T x, T y, LongBinaryOperator f) {
+        if (!(Thread.currentThread() instanceof Worker w) || policy == Policy.EAGER || policy == Policy.SPLIT) {
+            return bothLong(() -> g.applyAsLong(x), () -> g.applyAsLong(y), f);
+        }
+        int slot = pushObj(w, g, y);
+        Policy p = policy;
+        if (p != Policy.NONE && --w.countdown <= 0) {
+            w.countdown = CHECK_EVERY;
+            maybePromote(w, p);
+        }
+        long va;
+        try {
+            va = g.applyAsLong(x);
+        } catch (RuntimeException | Error e) {
+            abandon(w, slot);
+            throw e;
+        }
+        Job t = pop(w, slot);
+        long vb;
+        if (t == null) {
+            vb = g.applyAsLong(y);
+        } else {
+            @SuppressWarnings("unchecked")
+            ValueJob<Long> lt = (ValueJob<Long>) t;
+            vb = takeBack(w, lt, () -> g.applyAsLong(y));
+        }
+        return f.applyAsLong(va, vb);
+    }
+
     /** Parallel opportunity over {@code 0..n-1}: a balanced tree of {@link #both} calls. */
     public static <T> T reduce(int n, IntFunction<T> item, BiFunction<T, T, T> combine) {
         return reduce(0, n, item, combine);
@@ -195,9 +261,42 @@ public final class Par {
             w.latent = java.util.Arrays.copyOf(w.latent, top * 2);
             w.promoted = java.util.Arrays.copyOf(w.promoted, top * 2);
         }
-        w.latent[top] = b; // promoted[top] is always null here: pop clears it
+        // promoted[top] is always null here: pop clears it. In recursive code the same
+        // function object lands in the same slot again and again; skipping that store
+        // saves a GC write barrier per call.
+        if (w.latent[top] != b) {
+            w.latent[top] = b;
+        }
+        if (top >= w.kind.length) {
+            w.kind = java.util.Arrays.copyOf(w.kind, w.latent.length);
+        }
+        w.kind[top] = 0;
         w.top = top + 1;
         return top;
+    }
+
+    /** Latent opportunity "g(arg)" with an int argument: stores g (usually a constant) and the int. */
+    private static int pushArg(Worker w, Object g, int arg) {
+        int slot = push(w, g);
+        if (slot >= w.intArg.length) {
+            w.intArg = java.util.Arrays.copyOf(w.intArg, w.latent.length);
+        }
+        w.intArg[slot] = arg;
+        w.kind[slot] = 1;
+        return slot;
+    }
+
+    /** Latent opportunity "g(arg)" with an object argument. */
+    private static int pushObj(Worker w, Object g, Object arg) {
+        int slot = push(w, g);
+        if (slot >= w.objArg.length) {
+            w.objArg = java.util.Arrays.copyOf(w.objArg, w.latent.length);
+        }
+        if (w.objArg[slot] != arg) {
+            w.objArg[slot] = arg;
+        }
+        w.kind[slot] = 2;
+        return slot;
     }
 
     /**
@@ -253,7 +352,22 @@ public final class Par {
         if (go) {
             int i = w.oldest;
             Object b = w.latent[i];
-            Job job = b instanceof Supplier<?> s ? new ValueJob<>(s) : new ValueJob<>(((LongSupplier) b)::getAsLong);
+            Job job;
+            switch (w.kind[i]) {
+                case 1 -> {
+                    IntToLongFunction g = (IntToLongFunction) b;
+                    int arg = w.intArg[i];
+                    job = new ValueJob<>(() -> g.applyAsLong(arg));
+                }
+                case 2 -> {
+                    @SuppressWarnings("unchecked")
+                    ToLongFunction<Object> g = (ToLongFunction<Object>) b;
+                    Object arg = w.objArg[i];
+                    job = new ValueJob<>(() -> g.applyAsLong(arg));
+                }
+                default -> job = b instanceof Supplier<?> s ? new ValueJob<>(s)
+                        : new ValueJob<>(((LongSupplier) b)::getAsLong);
+            }
             if (w.push(job)) {
                 w.oldest = i + 1;
                 w.promoted[i] = job;

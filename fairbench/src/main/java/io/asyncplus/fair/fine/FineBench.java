@@ -56,6 +56,11 @@ public final class FineBench {
                 int cutoff = s == typ ? n - 3 : s == expert ? 20 : 0;
                 run(cores, "fib", s, () -> Problems.fib(s.fork, n, cutoff), expect);
             }
+            if (want("ASYNCPLUS_PAR_DIRECT")) {
+                Par.setPolicy(Par.Policy.LAZY);
+                time(cores, "fib", "ASYNCPLUS_PAR_DIRECT", () -> Par.run(() -> Problems.fibPar(n)), expect,
+                        Par::tasksCreated, Par::resetTasksCreated);
+            }
             if (want("ASYNCPLUS_EXPR_SCALED")) exprFib(cores, n);
         }
         if (ONLY.isEmpty() || ONLY.contains("queens")) {
@@ -75,6 +80,11 @@ public final class FineBench {
             for (Style s : styles(typ, expert, naive, none, lazy, beat, split, eager, fjLazy)) {
                 int cutoff = s == typ ? tree.size / 16 : s == expert ? 4096 : 0;
                 run(cores, "interpreter", s, () -> Problems.eval(s.fork, tree, cutoff), expect);
+            }
+            if (want("ASYNCPLUS_PAR_DIRECT")) {
+                Par.setPolicy(Par.Policy.LAZY);
+                time(cores, "interpreter", "ASYNCPLUS_PAR_DIRECT", () -> Par.run(() -> Problems.evalPar(tree)), expect,
+                        Par::tasksCreated, Par::resetTasksCreated);
             }
             if (want("ASYNCPLUS_EXPR_SCALED")) exprAst(cores);
         }
