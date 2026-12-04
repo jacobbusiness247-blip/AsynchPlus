@@ -1,0 +1,19 @@
+project,impl,loc,concurrency_primitives
+p1foo,sequential,10,0
+p1foo,threadsAndLocks,46,9
+p1foo,plainJava,17,4
+p1foo,plainJava (parallel A,B),18,6
+p1foo,asyncPlus,7,0
+p1foo,asyncPlus (parallel A,B),7,0
+p2aggregator,sequential,21,0
+p2aggregator,plainJava,32,16
+p2aggregator,asyncPlus,17,0
+p3hedge,sequential,6,0
+p3hedge,plainJava,35,9
+p3hedge,asyncPlus,7,0
+p4divide,sequential,22,0
+p4divide,plainJava,64,6
+p4divide,asyncPlus,37,0
+p5crawler,sequential,24,1
+p5crawler,plainJava,58,25
+p5crawler,asyncPlus,22,2

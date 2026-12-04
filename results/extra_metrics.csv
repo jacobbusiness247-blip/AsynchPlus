@@ -1,0 +1,10 @@
+metric,impl,value
+p3_calls_per_request,SequentialClient,1.000
+p3_calls_per_request,PlainJavaClient,1.117
+p3_calls_per_request,AsyncPlusClient,1.107
+p5_pages_in_1s,SequentialCrawler,145
+p5_ms_until_all_calls_stopped_after_return,SequentialCrawler,0
+p5_pages_in_1s,PlainJavaCrawler,9205
+p5_ms_until_all_calls_stopped_after_return,PlainJavaCrawler,4700
+p5_pages_in_1s,AsyncPlusCrawler,10075
+p5_ms_until_all_calls_stopped_after_return,AsyncPlusCrawler,0
