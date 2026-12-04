@@ -56,13 +56,48 @@ without blocking threads).
 - Each run has its own variables; `scope` nests them. This replaces the dissertation's
   single global Memory process.
 
+## Fine-grained parallelism: `Par` and `@Parallel`
+
+For CPU work, AsyncPlus can make every independent call a parallel opportunity, down to the
+smallest functions. Unused opportunities cost a few nanoseconds; the runtime turns the
+oldest one into a real task only when a core is hungry (lazy task creation), so a program
+that exposes millions of opportunities creates only a few dozen tasks.
+
+Write plain sequential Java and mark it `@Parallel`:
+
+```java
+@Parallel
+public static long eval(Node n) {
+    if (n.op == 0) return n.value;
+    long l = eval(n.left);
+    long r = eval(n.right);
+    return apply(n.op, l, r);
+}
+```
+
+The `asyncplus-processor` annotation processor (add it to `annotationProcessorPaths`) runs
+inside `javac` and generates `<Class>Par` with the same methods running in parallel. Call
+`Par.run(() -> MyClassPar.eval(tree))`. It recognises `f(x) OP g(y)`, calls with two
+`@Parallel` arguments, consecutive call statements, independent local declarations and
+summing loops (`for (...) acc += f(i)`). Annotated code must not write shared state.
+
+The same runtime can be called by hand: `Par.bothLong(Main::fib, n - 1, n - 2, Long::sum)`,
+`Par.sumLong(0, n, i -> ...)`, `Par.both(...)`, `Par.reduce(...)`. Settings:
+`-Dasyncplus.deep=8` (opportunities a worker keeps before running deeper calls
+sequentially), `-Dasyncplus.pin=true` (pin workers to their NUMA node's CPUs),
+`-Dasyncplus.groups=N` (simulate N sockets). See
+[`results/OVERNIGHT_REPORT.md`](results/OVERNIGHT_REPORT.md) for measurements.
+
 ## Repository layout
 
 | Path | Contents |
 | --- | --- |
 | `asyncplus-core` | the library and its tests |
 | `projects` | the five test projects, each in sequential Java, concurrent Java and AsyncPlus, plus correctness tests |
+| `asyncplus-processor` | the `@Parallel` compiler step |
 | `benchmarks` | JMH benchmarks and extra metrics |
+| `fairbench` | fair benchmarks against typical and expert Java, including the fine-grained problems |
+| `showcase` | gzip, Jackson, a spreadsheet engine and Lucene, each typical vs expert vs AsyncPlus |
 | `scripts/code_metrics.py` | lines of code and concurrency primitives per implementation |
 | `results/` | raw benchmark output and the report |
 
