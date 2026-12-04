@@ -11,12 +11,12 @@ SampleTime projects: 3 × 1 s warm-up, 5 × 2 s measurement). Raw data:
 The hypothesis was that AsyncPlus lets you write much more concurrent and efficient code
 than standard Java.
 
-- **Against sequential Java:** confirmed. AsyncPlus is 2.0× to 43× faster across the five
-  projects, and cuts p99 latency by 2.1× to 2.8× where tails matter.
+- **Against sequential Java:** confirmed. AsyncPlus is 1.5× to 43× faster (mean latency or run time) across the
+  projects where the requirement allows concurrency, and cuts p99 latency by 2.1× to 2.8× where tails matter.
 - **Against hand-written concurrent Java:** same speed, within 0% to 5% (inside the
   measurement error in most cases), because both run on the same JVM threads. AsyncPlus
   did not make correct concurrent code faster; it made it shorter and simpler.
-- **Code:** the AsyncPlus versions are 25% to 62% shorter than the concurrent Java
+- **Code:** the AsyncPlus versions are 42% to 80% shorter than the concurrent Java
   versions and use no locks, latches, futures or semaphores (0 to 2 primitives against
   4 to 25).
 - **Requirement change** (dissertation Section 5.4.1, run A and B in parallel): 1 changed
