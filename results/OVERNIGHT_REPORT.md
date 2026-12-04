@@ -151,6 +151,8 @@ repeats, each (problem, style) in its own JVM (`scripts/run_headline.sh`,
 `results/fine/headline_{1,4}cores.csv`). The full matrix of every style, one run each, is in
 `results/fine/fine_{1,2,4}cores.csv`.
 
+![Speedup over sequential at 4 cores](charts/speedup_4cores.png)
+
 | Problem | Sequential | Typical (16 threads) | Expert fork/join | AsyncPlus `Par` by hand | **AsyncPlus compiled from plain code** |
 |---|---|---|---|---|---|
 | fib(38), zero work per call | 133 | 50 | **42** | 56 | 43 |
