@@ -19,7 +19,28 @@ public final class AsyncRuntime {
      * only 3 of 4 cores while the caller sat blocked waiting for the result.)
      */
     private static volatile ExecutorService cpu = new ForkJoinPool(Runtime.getRuntime().availableProcessors(),
-            ForkJoinPool.defaultForkJoinWorkerThreadFactory, null, true);
+            CpuWorker::new, null, true);
+
+    /** A CPU pool worker; tracks how deeply CPU leaves are running inline on it. */
+    static final class CpuWorker extends java.util.concurrent.ForkJoinWorkerThread {
+        int inlineDepth;
+
+        CpuWorker(ForkJoinPool pool) {
+            super(pool);
+        }
+    }
+
+    /** Max nesting of inline CPU leaves on one thread (each completion can trigger the next). */
+    static final int MAX_INLINE_DEPTH = 32;
+
+    /**
+     * The current thread if it is a worker of the current CPU pool with room to run a CPU
+     * leaf inline, otherwise null.
+     */
+    static CpuWorker inlineWorker() {
+        return Thread.currentThread() instanceof CpuWorker w && w.getPool() == cpu
+                && w.inlineDepth < MAX_INLINE_DEPTH ? w : null;
+    }
     private static final ScheduledExecutorService TIMERS = newTimers();
 
     private AsyncRuntime() {

@@ -230,23 +230,33 @@ public final class SheetShowcase {
         return checksum();
     }
 
+    Expr<List<double[]>> program;
+
+    /**
+     * The workbook as one AsyncPlus expression, built once (expressions are reusable values,
+     * like the levels the level-parallel engine computes once) and evaluated per recalculation.
+     */
     double asyncPlus() {
+        if (program == null) {
+            program = buildProgram();
+        }
         reset();
+        program.run();
+        return checksum();
+    }
+
+    Expr<List<double[]>> buildProgram() {
         List<Expr<double[]>> exprs = new ArrayList<>(ranges.size());
         for (Range r : ranges) {
             List<Expr<double[]>> deps = new ArrayList<>();
             for (int d : r.deps) {
                 deps.add(exprs.get(d));
             }
-            Expr<double[]> e = (deps.isEmpty() ? compute(() -> r.f.eval(new double[0][]))
-                    : parList(deps).then(in -> compute(() -> r.f.eval(in.toArray(double[][]::new))))).shared();
-            exprs.add(e.map(v -> {
-                r.value = v;
-                return v;
-            }).shared());
+            Expr<double[]> e = deps.isEmpty() ? compute(() -> r.value = r.f.eval(new double[0][]))
+                    : parList(deps).then(in -> compute(() -> r.value = r.f.eval(in.toArray(double[][]::new))));
+            exprs.add(e.shared());
         }
-        parList(IntStream.of(outputs).mapToObj(exprs::get).toList()).run();
-        return checksum();
+        return parList(IntStream.of(outputs).mapToObj(exprs::get).toList());
     }
 
     static void run() {

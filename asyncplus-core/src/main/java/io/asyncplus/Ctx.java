@@ -19,15 +19,27 @@ final class Ctx {
     private final Set<Runnable> onCancel = ConcurrentHashMap.newKeySet();
     private final Runnable parentHook;
 
+    /** Whether this context has registered with its parent (done lazily, on its first hook). */
+    private volatile boolean attached;
+
     private Ctx(Ctx parent, Vars vars) {
         this.parent = parent;
         this.root = parent == null ? this : parent.root;
         this.vars = vars;
-        if (parent != null) {
-            this.parentHook = this::cancel;
-            parent.onCancel(parentHook);
-        } else {
-            this.parentHook = null;
+        // A child does not register with its parent until something in it needs to be told
+        // about cancellation (a running leaf, a timer, a permit wait). Most contexts never do,
+        // and registering every one made thousands of evaluations contend on one parent.
+        this.parentHook = parent == null ? null : this::cancel;
+    }
+
+    private void attach() {
+        if (parent != null && !attached) {
+            synchronized (this) {
+                if (!attached) {
+                    attached = true;
+                    parent.onCancel(parentHook);
+                }
+            }
         }
     }
 
@@ -51,14 +63,24 @@ final class Ctx {
     }
 
     boolean isCancelled() {
-        return cancelled;
+        for (Ctx c = this; c != null; c = c.parent) {
+            if (c.cancelled) {
+                return true;
+            }
+        }
+        return false;
     }
 
     /** Registers a hook that runs when this context is cancelled (immediately if it already is). */
     void onCancel(Runnable hook) {
+        attach();
         onCancel.add(hook);
-        if (cancelled && onCancel.remove(hook)) {
-            hook.run();
+        if (isCancelled()) {
+            if (!cancelled) {
+                cancel(); // an ancestor was cancelled before this context attached
+            } else if (onCancel.remove(hook)) {
+                hook.run(); // cancelled already: the cancel loop may have missed this hook
+            }
         }
     }
 
@@ -68,7 +90,7 @@ final class Ctx {
 
     /** Detaches this context from its parent once the subtree has finished. */
     void release() {
-        if (parent != null) {
+        if (parent != null && attached) {
             parent.removeOnCancel(parentHook);
         }
     }

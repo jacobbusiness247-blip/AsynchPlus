@@ -51,6 +51,11 @@ public final class Expr<T> {
         return new Expr<>(ctx -> Eval.runLeaf(ctx, supplier, cpu), supplier, cpu, null);
     }
 
+    /** The supplier if this expression is a CPU leaf, else null. */
+    ThrowingSupplier<T> cpuLeaf() {
+        return cpu ? leaf : null;
+    }
+
     /** Evaluates this expression in a context; never throws, failures go into the future. */
     CompletableFuture<T> eval(Ctx ctx) {
         if (ctx.isCancelled()) {
@@ -119,13 +124,17 @@ public final class Expr<T> {
     public Expr<T> shared() {
         Object key = new Object();
         return new Expr<>(ctx -> {
+            // one map operation decides the owner; the owner evaluates in the evaluation's
+            // root context so that cancelling one reader does not cancel the shared value
+            CompletableFuture<T> mine = new CompletableFuture<>();
             @SuppressWarnings("unchecked")
-            CompletableFuture<T> f = (CompletableFuture<T>) ctx.vars.shared()
-                    .computeIfAbsent(key, k -> new CompletableFuture<T>());
-            if (!f.isDone() && ctx.vars.claim(key)) {
-                Ctx owner = ctx.evaluationRoot().child();
-                eval(owner).whenComplete((v, e) -> {
-                    owner.release();
+            CompletableFuture<T> prev = (CompletableFuture<T>) ctx.vars.shared().putIfAbsent(key, mine);
+            if (prev != null) {
+                return prev;
+            }
+            CompletableFuture<T> f = mine;
+            {
+                eval(ctx.evaluationRoot()).whenComplete((v, e) -> {
                     if (e == null) {
                         f.complete(v);
                     } else {
@@ -144,12 +153,12 @@ public final class Expr<T> {
 
     /** Uses the value to choose the next expression, then evaluates it (sequential composition). */
     public <R> Expr<R> then(Function<? super T, Expr<R>> next) {
-        return new Expr<>(ctx -> eval(ctx).thenCompose(v -> next.apply(v).eval(ctx)));
+        return new Expr<>(ctx -> eval(ctx).thenCompose(v -> Eval.evalInlineIfLeaf(next.apply(v), ctx)));
     }
 
     /** Evaluates this expression, discards its value, then evaluates {@code next}. */
     public <R> Expr<R> andThen(Expr<R> next) {
-        return new Expr<>(ctx -> eval(ctx).thenCompose(v -> next.eval(ctx)));
+        return new Expr<>(ctx -> eval(ctx).thenCompose(v -> Eval.evalInlineIfLeaf(next, ctx)));
     }
 
     /** Concurrent pair operator {@code |~|}: whichever of the two produces a value first wins. */
