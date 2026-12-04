@@ -55,7 +55,7 @@ public final class Topology {
         if (sim > 0) {
             return split(total, sim);
         }
-        List<int[]> nodes = readNodes();
+        List<int[]> nodes = restrictToAllowed(readNodes());
         if (nodes.size() <= 1) {
             return new Topology(nodes, new int[] {total}, nodes.isEmpty());
         }
@@ -100,6 +100,42 @@ public final class Topology {
             out.clear();
         }
         return out;
+    }
+
+    /**
+     * Keeps only the CPUs this process may run on (taskset, cgroups), and drops nodes left
+     * empty, so that pinning never moves a worker outside the allowed set.
+     */
+    static List<int[]> restrictToAllowed(List<int[]> nodes) {
+        int[] allowed = allowedCpus();
+        if (allowed == null) {
+            return nodes;
+        }
+        java.util.Set<Integer> ok = new java.util.HashSet<>();
+        for (int c : allowed) {
+            ok.add(c);
+        }
+        List<int[]> out = new ArrayList<>();
+        for (int[] n : nodes) {
+            int[] kept = java.util.Arrays.stream(n).filter(ok::contains).toArray();
+            if (kept.length > 0) {
+                out.add(kept);
+            }
+        }
+        return out;
+    }
+
+    static int[] allowedCpus() {
+        try {
+            for (String line : Files.readAllLines(Path.of("/proc/self/status"))) {
+                if (line.startsWith("Cpus_allowed_list:")) {
+                    return parseList(line.substring(line.indexOf(':') + 1).trim());
+                }
+            }
+        } catch (IOException | RuntimeException e) {
+            // not Linux: no restriction known
+        }
+        return null;
     }
 
     private static int num(Path p) {
