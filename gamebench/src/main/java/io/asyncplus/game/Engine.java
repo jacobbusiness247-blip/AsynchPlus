@@ -11,6 +11,11 @@ public interface Engine extends AutoCloseable {
         return false;
     }
 
+    /** Runs independent chunks of frame bookkeeping (the grid rebuild) on this engine's workers. */
+    default void parallelChunks(int count, java.util.function.IntConsumer body) {
+        World.SEQUENTIAL.run(count, body);
+    }
+
     @Override
     default void close() {
     }

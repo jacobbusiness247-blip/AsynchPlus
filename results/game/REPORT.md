@@ -319,3 +319,40 @@ At 400k agents, every frame was missed in every row.
   part of its lead is bought with extra CPU.
 - **At 32 cores the sequential bookkeeping now dominates** (grid rebuild and reordering), so the
   next gain should come from making that work parallel.
+
+## Round 4: parallel grid rebuild (4 cores, local)
+
+At 32 cores the per-frame bookkeeping is the bottleneck: the grid rebuild and the sort by map area
+both run on one thread. With `-DparGrid=true`, each engine runs this bookkeeping on its own workers.
+The expert job system uses a ForkJoin parallel-for, and AsyncPlus uses a `Par.sumLong` loop.
+
+The parallel version is a stable counting sort in three steps:
+1. Each id range counts its agents per band of grid rows.
+2. Each id range scatters its agents into its own slice of each band.
+3. Each band sorts its agents into cells. In the same task, it moves the agents' data into their new
+   slots, so the sort by map area needs no separate step.
+
+Frames stay bit-identical. A new test, `parallelGridRebuildGivesTheSameFrames`, checks every engine,
+with sorting on and off. All 5 tests pass.
+
+Local results on a shared 4-vCPU container are noisy, and they are not encouraging:
+
+- **50k agents, full frames, fused, sorted, Vector API, 3 runs each:**
+  - Expert: 19.1–19.7 ms → 20.4–21.0 ms.
+  - AsyncPlus: 20.4–21.0 ms → 19.6–21.9 ms.
+  - The rebuild is worth at most about 0.7 ms per frame here. Waking the workers three times costs about as much as it saves.
+- **400k agents, full frames, sorted, 1 run before the time limit:**
+  - Expert: 139.8 → 125.6 ms.
+  - AsyncPlus (first version, recursive `Par.bothLong`): 130.7 → 143.9 ms.
+- **The rebuild alone at 400k (best of 60, 3 repeats):**
+  - One thread: 6.7–9.0 ms.
+  - Expert: 5.5–7.2 ms.
+  - AsyncPlus with `Par.sumLong`: 7.8–9.5 ms.
+  - AsyncPlus with recursive `Par.bothLong`: 10.1–13.0 ms.
+
+  So AsyncPlus is now the slower of the two on this coarse, memory-bound work. A diagnostic run of
+  256 equal chunks often kept only 2–3 of the 4 AsyncPlus workers busy, but all 4 ForkJoin workers.
+  Lazy task creation spreads a few large chunks more slowly than eager splitting does.
+
+The step it is meant for, 32 cores, needs an AWS run. It is in `scripts/run_game_opt.sh` as step 6
+(`6-par-grid`).

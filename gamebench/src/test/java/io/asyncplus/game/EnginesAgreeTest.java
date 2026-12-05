@@ -66,4 +66,25 @@ class EnginesAgreeTest {
             assertEquals(ref, run(e, 40, true, true, true), e);
         }
     }
+
+    /** Rebuilding the grid and sorting in parallel must give exactly the same frames. */
+    @Test
+    void parallelGridRebuildGivesTheSameFrames() {
+        for (boolean sorted : new boolean[] {false, true}) {
+            long ref = run("sequential", 40, sorted, true, sorted);
+            for (String e : ENGINES) {
+                World w = new World(6_000, 3, 0.7, 7);
+                w.sorted = sorted;
+                w.noAlloc = true;
+                w.simd = sorted;
+                w.parGrid = true;
+                try (Engine en = FrameBench.engine(e, w, 4)) {
+                    for (int f = 0; f < 40; f++) {
+                        FrameBench.frame(w, en, 0);
+                    }
+                }
+                assertEquals(ref, w.checksum(), e + " sorted=" + sorted);
+            }
+        }
+    }
 }

@@ -59,6 +59,33 @@ public final class ExpertEngine implements Engine {
         anim.join(); // JobHandle.Complete()
     }
 
+    /** The same parallel-for job with a batch of one chunk. */
+    @Override
+    public void parallelChunks(int count, java.util.function.IntConsumer body) {
+        pool.invoke(new Chunks(body, 0, count));
+    }
+
+    private static final class Chunks extends RecursiveAction {
+        private final java.util.function.IntConsumer body;
+        private final int lo, hi;
+
+        Chunks(java.util.function.IntConsumer body, int lo, int hi) {
+            this.body = body;
+            this.lo = lo;
+            this.hi = hi;
+        }
+
+        @Override
+        protected void compute() {
+            if (hi - lo == 1) {
+                body.accept(lo);
+                return;
+            }
+            int mid = (lo + hi) >>> 1;
+            invokeAll(new Chunks(body, lo, mid), new Chunks(body, mid, hi));
+        }
+    }
+
     /** IJobParallelFor.Execute(index). */
     @FunctionalInterface
     interface Job {

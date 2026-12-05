@@ -13,3 +13,6 @@ LABEL=3-no-alloc ENGINES="expert asyncplus" scripts/run_game.sh "$n" "$reps" -Ds
 LABEL=4-simd ENGINES="expert asyncplus" scripts/run_game.sh "$n" "$reps" -Dsorted=true -DnoAlloc=true -Dsimd=true
 LABEL=1-fused ENGINES="expert-fused asyncplus-fused" scripts/run_game.sh "$n" "$reps" -Dsorted=true -DnoAlloc=true -Dsimd=true
 LABEL=5-scheduler ENGINES="asyncplus asyncplus-fused" scripts/run_game.sh "$n" "$reps" -Dsorted=true -DnoAlloc=true -Dsimd=true $SCHED
+# 6: the grid rebuild and the sort run on each engine's own workers (scheduler settings kept for AsyncPlus)
+LABEL=6-par-grid ENGINES="expert-fused" scripts/run_game.sh "$n" "$reps" -Dsorted=true -DnoAlloc=true -Dsimd=true -DparGrid=true
+LABEL=6-par-grid ENGINES="asyncplus-fused" scripts/run_game.sh "$n" "$reps" -Dsorted=true -DnoAlloc=true -Dsimd=true -DparGrid=true $SCHED

@@ -36,7 +36,7 @@ public final class FrameBench {
     /** One frame: shared sequential bookkeeping, then the engine's four systems. */
     public static void frame(World w, Engine e, long aiBudgetNanos) {
         long start = System.nanoTime();
-        w.beginFrame();
+        w.beginFrame(e::parallelChunks);
         w.aiDeadline = w.budgeted ? start + aiBudgetNanos : Long.MAX_VALUE;
         e.runSystems(w);
         w.endFrame();
@@ -62,6 +62,7 @@ public final class FrameBench {
         w.sorted = Boolean.getBoolean("sorted");
         w.noAlloc = Boolean.getBoolean("noAlloc");
         w.simd = Boolean.getBoolean("simd");
+        w.parGrid = Boolean.getBoolean("parGrid");
         w.prioritized = Boolean.getBoolean("priority");
         w.parDeadline = Boolean.getBoolean("parDeadline");
         if (w.simd && !w.sorted) {

@@ -12,8 +12,9 @@ for r in csv.DictReader(open(path)):
 names = {"0-baseline": "baseline (as in the first report)", "2-sorted": "+ data sorted by map area",
          "3-no-alloc": "+ no per-agent allocation", "4-simd": "+ Vector API kernels",
          "1-fused": "+ fused frame (no barriers between systems)",
-         "5-scheduler": "+ scheduler settings (deep=auto, shorter idle spin, min split 16)"}
-order = ["0-baseline", "2-sorted", "3-no-alloc", "4-simd", "1-fused", "5-scheduler"]
+         "5-scheduler": "+ scheduler settings (deep=auto, shorter idle spin, min split 16)",
+         "6-par-grid": "+ parallel grid rebuild and sort (fused)"}
+order = ["0-baseline", "2-sorted", "3-no-alloc", "4-simd", "1-fused", "5-scheduler", "6-par-grid"]
 for agents in sorted({a for a, _, _ in rows}, reverse=True):
     print(f"\n### {agents:,} agents\n")
     print("| step | engine | runs | mean ms | p99 ms | missed 16 ms (of 600) | busy cores |")

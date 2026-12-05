@@ -57,6 +57,15 @@ public final class AsyncPlusEngine implements Engine {
         });
     }
 
+    /** The chunks as a plain {@code Par.sumLong} loop (faster here than recursive {@code Par.bothLong}). */
+    @Override
+    public void parallelChunks(int count, java.util.function.IntConsumer body) {
+        Par.run(() -> Par.sumLong(0, count, t -> {
+            body.accept(t);
+            return 0L;
+        }));
+    }
+
     @Override
     public void close() {
         Par.scheduler().shutdown();

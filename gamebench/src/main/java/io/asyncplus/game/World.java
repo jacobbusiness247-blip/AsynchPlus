@@ -52,6 +52,20 @@ public final class World {
     public boolean noAlloc;
     /** Neighbour and separation loops with the Java Vector API (needs {@link #sorted}). */
     public boolean simd;
+    /** Rebuild the grid (and sort the data) with the engine's own parallel loop instead of on one thread. */
+    public boolean parGrid;
+
+    /** Runs {@code body(0..count-1)}, possibly in parallel; chunks must not depend on each other. */
+    @FunctionalInterface
+    public interface Chunks {
+        void run(int count, java.util.function.IntConsumer body);
+    }
+
+    public static final Chunks SEQUENTIAL = (count, body) -> {
+        for (int t = 0; t < count; t++) {
+            body.accept(t);
+        }
+    };
 
     // ----------------------------------------------------------------- spatial grid (built once per frame)
     public final int[] cellStart;           // gridW*gridW + 1
@@ -181,25 +195,19 @@ public final class World {
      * order, so a cell's agents sit next to each other in memory.
      */
     public void beginFrame() {
+        beginFrame(SEQUENTIAL);
+    }
+
+    /** As {@link #beginFrame()}; with {@link #parGrid}, the grid rebuild and the sort run on {@code par}. */
+    public void beginFrame(Chunks par) {
         updateClusters();
-        int[] start = cellStart;
-        java.util.Arrays.fill(start, 0);
-        for (int i = 0; i < n; i++) {
-            int c = cellIndex(px[i], py[i]);
-            cellOf[i] = c;
-            start[c + 1]++;
-        }
-        for (int c = 0; c < start.length - 1; c++) {
-            start[c + 1] += start[c];
-        }
-        int[] fill = cellAgents;
-        int[] cursor = java.util.Arrays.copyOf(start, start.length - 1);
-        for (int a = 0; a < n; a++) {
-            int i = pos[a];
-            fill[cursor[cellOf[i]]++] = i;
-        }
-        if (sorted) {
-            permute(fill);
+        if (parGrid) {
+            buildGridParallel(par);
+        } else {
+            buildGrid();
+            if (sorted) {
+                permute(cellAgents);
+            }
         }
         if (prioritized) {
             if (order.length != n) {
@@ -216,6 +224,162 @@ public final class World {
             highCount = h;
         }
     }
+
+    private void buildGrid() {
+        int[] start = cellStart;
+        java.util.Arrays.fill(start, 0);
+        for (int i = 0; i < n; i++) {
+            int c = cellIndex(px[i], py[i]);
+            cellOf[i] = c;
+            start[c + 1]++;
+        }
+        for (int c = 0; c < start.length - 1; c++) {
+            start[c + 1] += start[c];
+        }
+        int[] fill = cellAgents;
+        int[] cursor = java.util.Arrays.copyOf(start, start.length - 1);
+        for (int a = 0; a < n; a++) {
+            int i = pos[a];
+            fill[cursor[cellOf[i]]++] = i;
+        }
+    }
+
+    // ----------------------------------------------------------------- parallel grid rebuild
+    /** At most this many id ranges, of at least {@link #MIN_CHUNK} agents; the map is cut into bands of rows. */
+    static final int MAX_CHUNKS = 256, MIN_CHUNK = 1024, BANDS = 128;
+    private int chunks, bands;
+    private int[] bandOfRow, bandCellLo, bandStart, tmp, tmpCell, cellById, cursorP;
+    private byte[] bandById;
+    private int[][] hist;
+
+    private int lo(int t) {
+        return (int) ((long) n * t / chunks);
+    }
+
+    /**
+     * The same counting sort as {@link #buildGrid()}, in three parallel passes. (1) Each id range
+     * finds its agents' cells and counts them per band of rows. (2) Each id range scatters its
+     * agents into its own slice of each band, so every band is still in id order. (3) Each band
+     * counting-sorts its agents into its cells. The result is identical to the sequential build.
+     */
+    private void buildGridParallel(Chunks par) {
+        if (hist == null) {
+            chunks = Math.max(1, Math.min(MAX_CHUNKS, n / MIN_CHUNK));
+            bands = Math.min(BANDS, gridW);
+            bandOfRow = new int[gridW];
+            bandCellLo = new int[bands + 1];
+            for (int b = 0; b < bands; b++) {
+                int r0 = (int) ((long) gridW * b / bands), r1 = (int) ((long) gridW * (b + 1) / bands);
+                bandCellLo[b] = r0 * gridW;
+                for (int r = r0; r < r1; r++) {
+                    bandOfRow[r] = b;
+                }
+            }
+            bandCellLo[bands] = gridW * gridW;
+            bandStart = new int[bands + 1];
+            hist = new int[chunks][bands];
+            tmp = new int[n];
+            tmpCell = new int[n];
+            cellById = new int[n];
+            bandById = new byte[n];
+            cursorP = new int[gridW * gridW];
+        }
+        final int gw = gridW;
+        par.run(chunks, t -> {
+            int[] h = hist[t];
+            java.util.Arrays.fill(h, 0);
+            for (int a = lo(t), hi = lo(t + 1); a < hi; a++) {
+                int i = pos[a];
+                int c = cellIndex(px[i], py[i]);
+                int b = bandOfRow[c / gw];
+                cellById[a] = c;
+                bandById[a] = (byte) b;
+                h[b]++;
+            }
+        });
+        int s = 0;
+        for (int b = 0; b < bands; b++) {
+            bandStart[b] = s;
+            for (int t = 0; t < chunks; t++) {
+                int v = hist[t][b];
+                hist[t][b] = s;
+                s += v;
+            }
+        }
+        bandStart[bands] = n;
+        par.run(chunks, t -> {
+            int[] h = hist[t];
+            for (int a = lo(t), hi = lo(t + 1); a < hi; a++) {
+                int k = h[bandById[a] & 0xff]++;
+                tmp[k] = pos[a];
+                tmpCell[k] = cellById[a];
+            }
+        });
+        int[] start = cellStart, fill = cellAgents, cur = cursorP;
+        boolean sort = sorted;
+        float[][] src = sort ? new float[][] {px, py, vx, vy, offX, offY, goalX, goalY, tx, ty, wayX, wayY, phase, pose} : null;
+        float[][] dst = sort ? new float[14][] : null;
+        if (sort) {
+            for (int j = 0; j < 14; j++) {
+                dst[j] = spareF[j] != null && spareF[j].length == n ? spareF[j] : new float[n];
+            }
+            if (spareG == null) {
+                spareG = new int[n];
+                spareId = new int[n];
+                spareM = new byte[n];
+                spareS = new byte[n];
+            }
+        }
+        int[] g1 = group, id1 = id, g2 = spareG, id2 = spareId;
+        byte[] m1 = mode, s1 = shed, m2 = spareM, s2 = spareS;
+        par.run(bands, b -> {
+            int cLo = bandCellLo[b], cHi = bandCellLo[b + 1];
+            java.util.Arrays.fill(start, cLo, cHi, 0);
+            int lo = bandStart[b], hi = bandStart[b + 1];
+            for (int k = lo; k < hi; k++) {
+                start[tmpCell[k]]++;
+            }
+            int run = lo;
+            for (int c = cLo; c < cHi; c++) {
+                int v = start[c];
+                start[c] = run;
+                cur[c] = run;
+                run += v;
+            }
+            for (int k = lo; k < hi; k++) {
+                fill[cur[tmpCell[k]]++] = tmp[k];
+            }
+            if (sort) {
+                // this band's slots are final: move their agents' data there (see permute)
+                for (int j = 0; j < 14; j++) {
+                    float[] x = src[j], y = dst[j];
+                    for (int k = lo; k < hi; k++) {
+                        y[k] = x[fill[k]];
+                    }
+                }
+                for (int k = lo; k < hi; k++) {
+                    int i = fill[k];
+                    g2[k] = g1[i];
+                    id2[k] = id1[i];
+                    m2[k] = m1[i];
+                    s2[k] = s1[i];
+                    pos[id1[i]] = k;
+                    fill[k] = k;
+                }
+            }
+        });
+        start[gridW * gridW] = n;
+        if (sort) {
+            px = dst[0]; py = dst[1]; vx = dst[2]; vy = dst[3]; offX = dst[4]; offY = dst[5];
+            goalX = dst[6]; goalY = dst[7]; tx = dst[8]; ty = dst[9]; wayX = dst[10]; wayY = dst[11];
+            phase = dst[12]; pose = dst[13];
+            spareF = src;
+            spareG = g1; spareId = id1; spareM = m1; spareS = s1;
+            group = g2; id = id2; mode = m2; shed = s2;
+        }
+    }
+
+    private float[][] spareF = new float[14][];
 
     /** Moves the agent in slot {@code order[k]} to slot k, for every per-agent array. */
     private void permute(int[] order) {
