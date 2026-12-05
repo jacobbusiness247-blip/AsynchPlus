@@ -89,7 +89,30 @@ public final class Async {
 
     /** Sequential Pair Expression: evaluates {@code a}, then {@code b}, and returns both values. */
     public static <A, B> Expr<Pair<A, B>> seq(Expr<A> a, Expr<B> b) {
-        return new Expr<>(ctx -> a.eval(ctx).thenCompose(x -> b.eval(ctx).thenApply(y -> Pair.of(x, y))));
+        return new Expr<>(ctx -> a.eval(ctx).thenCompose(x -> b.eval(ctx).thenApply(y -> Pair.of(x, y))),
+                anySync(a, b) ? ctx -> {
+                    A x = a.evalSync(ctx);
+                    return Pair.of(x, b.evalSync(ctx));
+                } : null);
+    }
+
+    /** Whether direct evaluation pays off: at least one operand can be computed directly. */
+    private static boolean anySync(Expr<?>... exprs) {
+        for (Expr<?> e : exprs) {
+            if (e.isSync()) {
+                return true;
+            }
+        }
+        return false;
+    }
+
+    private static boolean anySync(List<? extends Expr<?>> exprs) {
+        for (Expr<?> e : exprs) {
+            if (e.isSync()) {
+                return true;
+            }
+        }
+        return false;
     }
 
     /** Parallel Pair Expression: evaluates {@code a} and {@code b} in parallel and returns both values. */
@@ -102,7 +125,7 @@ public final class Async {
     public static <A, B, R> Expr<R> combine(Expr<A> a, Expr<B> b, BiFunction<? super A, ? super B, ? extends R> f) {
         return new Expr<>(ctx -> Eval.<Object>parList(ctx, List.of(a, b))
                 .thenApply(l -> f.apply((A) l.get(0), (B) l.get(1))),
-                a.isSync() || b.isSync() ? ctx -> Par.both(() -> a.evalSync(ctx), () -> b.evalSync(ctx), f) : null);
+                a.isSync() || b.isSync() ? ctx -> Eval.both(ctx, a, b, f) : null);
     }
 
     @FunctionalInterface
@@ -128,33 +151,53 @@ public final class Async {
     /** Evaluates three expressions in parallel and combines their values. */
     @SuppressWarnings("unchecked")
     public static <A, B, C, R> Expr<R> combine(Expr<A> a, Expr<B> b, Expr<C> c, Fn3<A, B, C, R> fn) {
+        List<Expr<?>> all = List.of(a, b, c);
         return new Expr<>(ctx -> Eval.<Object>parList(ctx, List.of(a, b, c))
-                .thenApply(l -> fn.apply((A) l.get(0), (B) l.get(1), (C) l.get(2))));
+                .thenApply(l -> fn.apply((A) l.get(0), (B) l.get(1), (C) l.get(2))),
+                anySync(all) ? ctx -> {
+                    Object[] v = Eval.all(ctx, all);
+                    return fn.apply((A) v[0], (B) v[1], (C) v[2]);
+                } : null);
     }
 
     /** Evaluates four expressions in parallel and combines their values. */
     @SuppressWarnings("unchecked")
     public static <A, B, C, D, R> Expr<R> combine(Expr<A> a, Expr<B> b, Expr<C> c, Expr<D> d,
                                                   Fn4<A, B, C, D, R> fn) {
+        List<Expr<?>> all = List.of(a, b, c, d);
         return new Expr<>(ctx -> Eval.<Object>parList(ctx, List.of(a, b, c, d))
-                .thenApply(l -> fn.apply((A) l.get(0), (B) l.get(1), (C) l.get(2), (D) l.get(3))));
+                .thenApply(l -> fn.apply((A) l.get(0), (B) l.get(1), (C) l.get(2), (D) l.get(3))),
+                anySync(all) ? ctx -> {
+                    Object[] v = Eval.all(ctx, all);
+                    return fn.apply((A) v[0], (B) v[1], (C) v[2], (D) v[3]);
+                } : null);
     }
 
     /** Evaluates five expressions in parallel and combines their values. */
     @SuppressWarnings("unchecked")
     public static <A, B, C, D, E, R> Expr<R> combine(Expr<A> a, Expr<B> b, Expr<C> c, Expr<D> d, Expr<E> e,
                                                      Fn5<A, B, C, D, E, R> fn) {
+        List<Expr<?>> all = List.of(a, b, c, d, e);
         return new Expr<>(ctx -> Eval.<Object>parList(ctx, List.of(a, b, c, d, e))
-                .thenApply(l -> fn.apply((A) l.get(0), (B) l.get(1), (C) l.get(2), (D) l.get(3), (E) l.get(4))));
+                .thenApply(l -> fn.apply((A) l.get(0), (B) l.get(1), (C) l.get(2), (D) l.get(3), (E) l.get(4))),
+                anySync(all) ? ctx -> {
+                    Object[] v = Eval.all(ctx, all);
+                    return fn.apply((A) v[0], (B) v[1], (C) v[2], (D) v[3], (E) v[4]);
+                } : null);
     }
 
     /** Evaluates six expressions in parallel and combines their values. */
     @SuppressWarnings("unchecked")
     public static <A, B, C, D, E, F, R> Expr<R> combine(Expr<A> a, Expr<B> b, Expr<C> c, Expr<D> d, Expr<E> e,
                                                         Expr<F> f, Fn6<A, B, C, D, E, F, R> fn) {
+        List<Expr<?>> all = List.of(a, b, c, d, e, f);
         return new Expr<>(ctx -> Eval.<Object>parList(ctx, List.of(a, b, c, d, e, f))
                 .thenApply(l -> fn.apply((A) l.get(0), (B) l.get(1), (C) l.get(2), (D) l.get(3), (E) l.get(4),
-                        (F) l.get(5))));
+                        (F) l.get(5))),
+                anySync(all) ? ctx -> {
+                    Object[] v = Eval.all(ctx, all);
+                    return fn.apply((A) v[0], (B) v[1], (C) v[2], (D) v[3], (E) v[4], (F) v[5]);
+                } : null);
     }
 
     /**
@@ -187,7 +230,12 @@ public final class Async {
                 f = f.thenCompose(v -> step.eval(ctx));
             }
             return f.thenCompose(v -> last.eval(ctx));
-        });
+        }, anySync(all) || last.isSync() ? ctx -> {
+            for (Expr<?> step : all) {
+                step.evalSync(ctx);
+            }
+            return last.evalSync(ctx);
+        } : null);
     }
 
     public static <T> Expr<T> seqList(Expr<?> s1, Expr<T> last) {
@@ -212,13 +260,23 @@ public final class Async {
                 f = f.thenCompose(v -> e.eval(ctx)).thenAccept(out::add);
             }
             return f.thenApply(v -> out);
-        });
+        }, anySync(all) ? ctx -> {
+            List<T> out = new ArrayList<>(all.size());
+            for (Expr<? extends T> e : all) {
+                out.add(e.evalSync(ctx));
+            }
+            return out;
+        } : null);
     }
 
     /** Parallel List Expression: evaluates all expressions in parallel and returns all values in order. */
     public static <T> Expr<List<T>> parList(List<? extends Expr<? extends T>> exprs) {
         List<Expr<? extends T>> all = new ArrayList<>(exprs);
-        return new Expr<>(ctx -> Eval.parList(ctx, all));
+        return new Expr<>(ctx -> Eval.parList(ctx, all), anySync(all) ? ctx -> {
+            @SuppressWarnings("unchecked")
+            List<T> l = (List<T>) Arrays.asList(Eval.all(ctx, all));
+            return l;
+        } : null);
     }
 
     @SafeVarargs
@@ -396,14 +454,18 @@ public final class Async {
     /** If Expression: evaluates {@code cond}, then exactly one of the branches. */
     public static <T> Expr<T> ifThen(Expr<Boolean> cond, Expr<T> thenExpr, Expr<T> elseExpr) {
         return new Expr<>(ctx -> cond.eval(ctx)
-                .thenCompose(b -> Boolean.TRUE.equals(b) ? thenExpr.eval(ctx) : elseExpr.eval(ctx)));
+                .thenCompose(b -> Boolean.TRUE.equals(b) ? thenExpr.eval(ctx) : elseExpr.eval(ctx)),
+                anySync(cond, thenExpr, elseExpr) ? ctx -> Boolean.TRUE.equals(cond.evalSync(ctx))
+                        ? thenExpr.evalSync(ctx) : elseExpr.evalSync(ctx) : null);
     }
 
     /** Switch Expression: evaluates the selector, then the matching case (or {@code otherwise}). */
     public static <K, T> Expr<T> match(Expr<K> selector, Map<K, Expr<T>> cases, Expr<T> otherwise) {
         Map<K, Expr<T>> copy = Map.copyOf(cases);
+        boolean direct = selector.isSync() || otherwise.isSync() || anySync(List.copyOf(copy.values()));
         return new Expr<>(ctx -> selector.eval(ctx)
-                .thenCompose(k -> copy.getOrDefault(k, otherwise).eval(ctx)));
+                .thenCompose(k -> copy.getOrDefault(k, otherwise).eval(ctx)),
+                direct ? ctx -> copy.getOrDefault(selector.evalSync(ctx), otherwise).evalSync(ctx) : null);
     }
 
     /** While Expression: evaluates {@code body} for as long as {@code cond} evaluates to true. Returns the iteration count. */
@@ -489,7 +551,14 @@ public final class Async {
         return new Expr<>(ctx -> {
             Ctx inner = ctx.childScope();
             return body.eval(inner).whenComplete((v, e) -> inner.release());
-        });
+        }, body.isSync() ? ctx -> {
+            Ctx inner = ctx.childScope();
+            try {
+                return body.evalSync(inner);
+            } finally {
+                inner.release();
+            }
+        } : null);
     }
 
     // =================================================================== variables
@@ -499,12 +568,16 @@ public final class Async {
         return new Expr<>(ctx -> e.eval(ctx).thenApply(v -> {
             ctx.vars.put(var, v);
             return v;
-        }));
+        }), e.isSync() ? ctx -> {
+            T v = e.evalSync(ctx);
+            ctx.vars.put(var, v);
+            return v;
+        } : null);
     }
 
     /** Read Memory Expression: produces the current value of {@code var}. */
     public static <T> Expr<T> read(Var<T> var) {
-        return new Expr<>(ctx -> CompletableFuture.completedFuture(ctx.vars.get(var)));
+        return new Expr<>(ctx -> CompletableFuture.completedFuture(ctx.vars.get(var)), ctx -> ctx.vars.get(var));
     }
 
     // =================================================================== arithmetic (operands in parallel)

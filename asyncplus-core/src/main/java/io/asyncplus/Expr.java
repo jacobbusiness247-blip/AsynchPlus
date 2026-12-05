@@ -84,8 +84,10 @@ public final class Expr<T> {
         if (sync != null) {
             return sync.get(ctx);
         }
+        CompletableFuture<T> f = eval(ctx);
+        Par.awaitHelping(f); // on a Par worker: run other work, not block, while this completes
         try {
-            return eval(ctx).join();
+            return f.join();
         } catch (CompletionException | CancellationException e) {
             throw Eval.rethrow(e instanceof CompletionException && e.getCause() != null ? e.getCause() : e);
         }
@@ -112,13 +114,17 @@ public final class Expr<T> {
     // ------------------------------------------------------------------ running
 
     /**
-     * Opt-in, {@code -Dasyncplus.exprDirect=true}: {@link #run()} evaluates CPU-only expression
-     * programs (values, CPU leaves, combine, map, then, defer) directly on the {@link Par}
-     * workers, 3.7–4.8× faster on fine-grained recursion. Off by default: an I/O leaf reached
-     * through {@code defer} blocks a worker, so independent I/O inside such a program may run
-     * one after another instead of at the same time.
+     * On by default; {@code -Dasyncplus.exprDirect=false} turns it off. {@link #run()} evaluates
+     * an expression program directly on the {@link Par} workers whenever its root can be
+     * computed directly: values, CPU leaves and every operator that only combines values
+     * ({@code combine}, {@code parList}, {@code sum}, {@code seq}, {@code ifThen}, {@code let},
+     * {@code read}, {@code map}, {@code then}, {@code defer}, ...), with operands as {@code Par}
+     * parallel opportunities instead of futures. Anything else inside (I/O leaves, timers,
+     * races, limits) is evaluated the normal way and waited for without blocking the worker:
+     * before waiting it hands its remaining opportunities to other workers, and it runs other
+     * jobs until the value arrives, so independent I/O still overlaps.
      */
-    static final boolean DIRECT = Boolean.getBoolean("asyncplus.exprDirect");
+    static final boolean DIRECT = !"false".equals(System.getProperty("asyncplus.exprDirect"));
 
     /**
      * Evaluates the expression and waits for its value. Checked exceptions thrown by
@@ -135,6 +141,7 @@ public final class Expr<T> {
             }
         }
         CompletableFuture<T> f = runAsync();
+        Par.awaitHelping(f); // called on a Par worker (for example inside a CPU leaf): help, do not block
         try {
             return f.get();
         } catch (InterruptedException e) {
