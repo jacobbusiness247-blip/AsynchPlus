@@ -36,7 +36,8 @@ if ! aws iam get-role --role-name "$ROLE" >/dev/null 2>&1; then
   aws iam create-instance-profile --instance-profile-name "$ROLE" >/dev/null
   aws iam add-role-to-instance-profile --instance-profile-name "$ROLE" --role-name "$ROLE"
 fi
-aws iam put-role-policy --role-name "$ROLE" --policy-name write-results --policy-document \
+# its own policy name: another run (the game benchmark) may be using the same role with its own bucket
+aws iam put-role-policy --role-name "$ROLE" --policy-name "write-$BUCKET" --policy-document \
   "{\"Version\":\"2012-10-17\",\"Statement\":[{\"Effect\":\"Allow\",\"Action\":\"s3:PutObject\",\"Resource\":\"arn:aws:s3:::$BUCKET/*\"}]}"
 echo "Waiting 15 s for the new role to propagate..."; sleep 15
 
