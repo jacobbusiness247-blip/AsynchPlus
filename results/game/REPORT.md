@@ -222,7 +222,7 @@ What each change is:
 - **The scheduler settings gave 1–3% at 4 cores.** They target the 32-core issues (idle CPU, p99),
   so they need a 32-core run to judge.
 - **Net result: AsyncPlus is ahead of the expert job system, but by a little.** Best against best
-  (both fused, both with changes 2–4), AsyncPlus was 4% faster at 50,000 agents (26.5 vs 27.8 ms)
+  (both fused, both with changes 2–4), AsyncPlus was 5% faster at 50,000 agents (26.5 vs 27.8 ms)
   and 9% faster at 20,000 agents (10.1 vs 11.1 ms, 1 vs 4 missed frames of 600). Against the
-  expert's original job-handle design with the same data changes it is 14–17% faster. A 4% gap is
+  expert's original job-handle design with the same data changes it is 14–17% faster. A 5% gap is
   within the noise of these runs.
