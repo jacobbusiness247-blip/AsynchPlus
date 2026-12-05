@@ -5,6 +5,7 @@
 # cores, uploads the results to a new S3 bucket, then the instance terminates itself. A hard
 # limit stops it after 90 minutes whatever happens, to cap the cost at about $2.50.
 set -euo pipefail
+MODE=${MODE:-compare}   # MODE=settings: 32 cores only, the new code with each idle setting turned off
 REGION=${AWS_REGION:-$(aws configure get region || echo us-east-1)}
 ACCOUNT=$(aws sts get-caller-identity --query Account --output text)
 TAG=asyncplus-bench
@@ -62,10 +63,16 @@ mvn -q -DskipTests package
 ( cd /root/base && mvn -q -DskipTests package )
 mkdir -p results/speedfixes && lscpu > results/speedfixes/machine.txt
 N=\$(nproc)
+if [ "$MODE" = settings ]; then
+  # which big-machine idle setting causes the slowdowns: the new code with each one off
+  FINE_GAME_ONLY=1 VARIANTS="nojoinsleep=-Dasyncplus.joinSleep=false;allspin=-Dasyncplus.minSpinners=64;both=-Dasyncplus.joinSleep=false -Dasyncplus.minSpinners=64" \
+    BASE=/root/base scripts/run_speedfixes.sh \$N 3 || true
+else
 for c in 16 \$N; do
   BASE=/root/base scripts/run_speedfixes.sh \$c 3 || true
   up /var/log/asyncplus.log progress.log
 done
+fi
 tar czf /root/cloud-results.tgz results/speedfixes
 up /root/cloud-results.tgz cloud-results.tgz
 up /var/log/asyncplus.log progress.log

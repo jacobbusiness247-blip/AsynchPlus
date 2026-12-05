@@ -2,6 +2,8 @@
 # Before/after check of the five library speed fixes on one machine. Every run is its own JVM,
 # base and new interleaved, so a slow minute hits both alike.
 # Usage: BASE=<checkout of the old branch, built> scripts/run_speedfixes.sh <cores> [reps]
+# VARIANTS="name1=flags1;name2=flags2" also runs the new code with each set of JVM flags
+# (fine-grained and game only), labelled new-<name>.
 # Output: results/speedfixes/{fine,expr,game,bank}_<cores>cores.csv
 set -euo pipefail
 cd "$(dirname "$0")/.."
@@ -29,7 +31,7 @@ expr() { # version jar-dir extra-flags
 }
 game() { # version jar-dir
   for e in asyncplus expert; do
-    line=$(taskset -c "$CPUS" java $JVM --add-modules jdk.incubator.vector -Dengine=$e -Dcores=$n -Dagents=50000 \
+    line=$(taskset -c "$CPUS" java $JVM ${GAMEFLAGS:-} --add-modules jdk.incubator.vector -Dengine=$e -Dcores=$n -Dagents=50000 \
       -Dframes=600 -jar "$2/gamebench/target/gamebench.jar" 2>/dev/null | grep -v '^engine' || true)
     [ -n "$line" ] && echo "$1,$r,$line" >> "$GAME"
   done
@@ -45,7 +47,13 @@ for r in $(seq 1 "$reps"); do
   fine base "$BASE" ""
   fine base-direct "$BASE" "-Dasyncplus.exprDirect=true"
   fine new . ""
-  expr base "$BASE" ""; expr base-direct "$BASE" "-Dasyncplus.exprDirect=true"; expr new . ""
+  [ -n "${FINE_GAME_ONLY:-}" ] || { expr base "$BASE" ""; expr base-direct "$BASE" "-Dasyncplus.exprDirect=true"; expr new . ""; }
   game base "$BASE"; game new .
-  bank base "$BASE"; bank new .
+  if [ -n "${VARIANTS:-}" ]; then
+    IFS=';' read -ra VS <<< "$VARIANTS"
+    for v in "${VS[@]}"; do
+      fine "new-${v%%=*}" . "${v#*=}"; GAMEFLAGS="${v#*=}" game "new-${v%%=*}" .
+    done
+  fi
+  [ -n "${FINE_GAME_ONLY:-}" ] || { bank base "$BASE"; bank new .; }
 done
