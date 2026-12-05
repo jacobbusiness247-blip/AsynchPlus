@@ -38,6 +38,13 @@ public final class Scheduler {
     final PaddedCounter idle = new PaddedCounter();
     /** Workers looking for work (spinning or parked): the "someone is hungry" signal. */
     final PaddedCounter hungry = new PaddedCounter();
+    /**
+     * Idle back-off: a worker with nothing to do spins {@code asyncplus.spins} times (default
+     * 200), then yields {@code asyncplus.yields} times (default 60), then parks. Lower values
+     * burn less CPU while idle, at the cost of a slower wake-up.
+     */
+    static final int SPINS = Integer.getInteger("asyncplus.spins", 200);
+    static final int YIELDS = Integer.getInteger("asyncplus.yields", 60);
     private volatile boolean shutdown;
 
     public Scheduler(int nWorkers) {
@@ -415,9 +422,9 @@ public final class Scheduler {
                     sched.hungry.inc();
                     isHungry = true;
                 }
-                if (++spins < 200) {
+                if (++spins < SPINS) {
                     Thread.onSpinWait();
-                } else if (spins < 260) {
+                } else if (spins < SPINS + YIELDS) {
                     Thread.yield();
                 } else {
                     sched.idle.inc();
@@ -425,7 +432,7 @@ public final class Scheduler {
                     LockSupport.parkNanos(this, TimeUnit.MICROSECONDS.toNanos(500));
                     sched.parked[group].remove(this);
                     sched.idle.dec();
-                    spins = 150;
+                    spins = SPINS * 3 / 4;
                 }
             }
         }

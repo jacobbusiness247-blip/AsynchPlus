@@ -27,6 +27,8 @@ public final class FrameBench {
             case "artemis" -> new ArtemisEngine(w, false, cores);
             case "artemis-asyncplus" -> new ArtemisEngine(w, true, cores);
             case "asyncplus" -> new AsyncPlusEngine(cores);
+            case "asyncplus-fused" -> new AsyncPlusEngine(cores, true);
+            case "expert-fused" -> new ExpertEngine(cores, true);
             default -> throw new IllegalArgumentException("unknown engine " + name);
         };
     }
@@ -38,7 +40,9 @@ public final class FrameBench {
         w.aiDeadline = w.budgeted ? start + aiBudgetNanos : Long.MAX_VALUE;
         e.runSystems(w);
         w.endFrame();
-        Systems.endOfFrame(w);
+        if (!e.retargetsInline()) {
+            Systems.endOfFrame(w);
+        }
     }
 
     public static void main(String[] args) throws Exception {
@@ -55,6 +59,12 @@ public final class FrameBench {
 
         World w = new World(agents, clusters, hot, 42);
         w.budgeted = budget;
+        w.sorted = Boolean.getBoolean("sorted");
+        w.noAlloc = Boolean.getBoolean("noAlloc");
+        w.simd = Boolean.getBoolean("simd");
+        if (w.simd && !w.sorted) {
+            throw new IllegalArgumentException("simd needs sorted=true");
+        }
         var os = (com.sun.management.OperatingSystemMXBean) ManagementFactory.getOperatingSystemMXBean();
         double[] ms = new double[frames];
         long shed = 0, lowPri = 0;
@@ -89,10 +99,10 @@ public final class FrameBench {
                 sum += v;
             }
             if (header) {
-                System.out.println("engine,cores,agents,budget,mean_ms,p50_ms,p95_ms,p99_ms,max_ms,missed_16ms,frames,busy_cores,shed_pct_of_low_priority,checksum");
+                System.out.println("engine,cores,agents,budget,sorted,noalloc,simd,mean_ms,p50_ms,p95_ms,p99_ms,max_ms,missed_16ms,frames,busy_cores,shed_pct_of_low_priority,checksum");
             }
-            System.out.printf("%s,%d,%d,%s,%.2f,%.2f,%.2f,%.2f,%.2f,%d,%d,%.2f,%.1f,%d%n",
-                    e.name(), cores, agents, budget, sum / frames, pct(sorted, 50), pct(sorted, 95), pct(sorted, 99),
+            System.out.printf("%s,%d,%d,%s,%s,%s,%s,%.2f,%.2f,%.2f,%.2f,%.2f,%d,%d,%.2f,%.1f,%d%n",
+                    e.name(), cores, agents, budget, w.sorted, w.noAlloc, w.simd, sum / frames, pct(sorted, 50), pct(sorted, 95), pct(sorted, 99),
                     sorted[frames - 1], missed, frames, busy, lowPri == 0 ? 0.0 : 100.0 * shed / lowPri,
                     budget ? 0 : w.checksum());
         }

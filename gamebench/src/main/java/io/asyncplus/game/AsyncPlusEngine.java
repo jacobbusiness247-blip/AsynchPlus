@@ -8,17 +8,37 @@ import io.asyncplus.Par;
  * (largest) remaining range, so a range full of crowded agents keeps splitting until it is shared.
  */
 public final class AsyncPlusEngine implements Engine {
+    private final boolean fused;
+
     public AsyncPlusEngine(int workers) {
+        this(workers, false);
+    }
+
+    /** {@code fused}: the frame as one {@code @Parallel} loop over agents ({@link Systems#fusedPass}). */
+    public AsyncPlusEngine(int workers, boolean fused) {
         Par.setParallelism(workers);
+        this.fused = fused;
     }
 
     @Override
     public String name() {
-        return "asyncplus";
+        return fused ? "asyncplus-fused" : "asyncplus";
+    }
+
+    @Override
+    public boolean retargetsInline() {
+        return fused;
     }
 
     @Override
     public void runSystems(World w) {
+        if (fused) {
+            Par.run(() -> {
+                SystemsPar.fusedPass(w);
+                return null;
+            });
+            return;
+        }
         Par.run(() -> {
             SystemsPar.aiPass(w);
             SystemsPar.pathPass(w);

@@ -60,6 +60,28 @@ public final class Systems {
         }
     }
 
+    /**
+     * The whole frame as one loop with no barriers between systems: each agent's pathfinding,
+     * physics and animation start as soon as its own AI is done (they read only that agent's
+     * outputs and last frame's state), and its next-frame goal check runs right after. The calls
+     * are qualified ({@code Systems.think}) so the compiler step keeps them in order.
+     */
+    @Parallel
+    public static void fusedPass(World w) {
+        for (int i = 0; i < w.n; i++) {
+            updateAgent(w, i);
+        }
+    }
+
+    @Parallel
+    public static void updateAgent(World w, int i) {
+        Systems.think(w, i);
+        Systems.plan(w, i);
+        Systems.move(w, i);
+        Systems.animate(w, i);
+        Systems.retarget(w, i, w.nx[i], w.ny[i], w.frame + 1);
+    }
+
     // ================================================================= AI
     /** Chooses a steering target for agent i. Low-priority agents may be shed under a budget. */
     @Parallel
@@ -70,13 +92,23 @@ public final class Systems {
         }
         w.shed[i] = 0;
         float x = w.px[i], y = w.py[i];
+        Scratch sc = w.noAlloc ? Scratch.get() : new Scratch();
         // nearest K neighbours in the 3x3 cells around the agent
-        int[] nb = new int[K];
-        float[] nd = new float[K];
+        int[] nb = sc.nb;
+        float[] nd = sc.nd;
         int found = 0, crowd = 0;
         float sumX = 0, sumY = 0, sumVx = 0, sumVy = 0;
         int gw = w.gridW;
         int gx = Math.min(gw - 1, (int) (x / World.R)), gy = Math.min(gw - 1, (int) (y / World.R));
+        if (w.simd) {
+            Simd.scanNearest(w, i, sc);
+            found = sc.found;
+            crowd = sc.crowd;
+            sumX = sc.sumX;
+            sumY = sc.sumY;
+            sumVx = sc.sumVx;
+            sumVy = sc.sumVy;
+        } else
         for (int yy = Math.max(0, gy - 1); yy <= Math.min(gw - 1, gy + 1); yy++) {
             for (int xx = Math.max(0, gx - 1); xx <= Math.min(gw - 1, gx + 1); xx++) {
                 int c = yy * gw + xx;
@@ -137,7 +169,7 @@ public final class Systems {
             goalY = w.goalY[i];
         }
         // score 8 candidate headings against the nearest neighbours; pick the best
-        float[] ox = new float[K], oy = new float[K], inv = new float[K];
+        float[] ox = sc.ox, oy = sc.oy, inv = sc.inv;
         for (int q = 0; q < found; q++) {
             int j = nb[q];
             ox[q] = w.px[j] - x;
@@ -177,7 +209,7 @@ public final class Systems {
     /** A* over the navigation grid for the agents whose turn it is to replan. */
     @Parallel
     public static void plan(World w, int i) {
-        if ((i + w.frame) % REPLAN_EVERY != 0) {
+        if ((w.id[i] + w.frame) % REPLAN_EVERY != 0) {
             return;
         }
         float x = w.px[i], y = w.py[i];
@@ -217,6 +249,11 @@ public final class Systems {
         float r2 = (World.R / 2) * (World.R / 2);
         int gw = w.gridW;
         int gx = Math.min(gw - 1, (int) (x / World.R)), gy = Math.min(gw - 1, (int) (y / World.R));
+        if (w.simd) {
+            long packed = Simd.separation(w, i);
+            sepX = Float.intBitsToFloat((int) (packed >>> 32));
+            sepY = Float.intBitsToFloat((int) packed);
+        } else
         for (int yy = Math.max(0, gy - 1); yy <= Math.min(gw - 1, gy + 1); yy++) {
             for (int xx = Math.max(0, gx - 1); xx <= Math.min(gw - 1, gx + 1); xx++) {
                 int c = yy * gw + xx;
@@ -271,13 +308,20 @@ public final class Systems {
         w.pose[i] = pose;
     }
 
-    /** Wanderers that reached their goal pick a new one (sequential bookkeeping, same for every engine). */
+    /** Wanderers that reached their goal pick a new one (sequential bookkeeping after the frame). */
     public static void endOfFrame(World w) {
         for (int i = 0; i < w.n; i++) {
+            retarget(w, i, w.px[i], w.py[i], w.frame);
+        }
+    }
+
+    /** The goal check of {@link #endOfFrame} for one agent, given its new position and the next frame number. */
+    static void retarget(World w, int i, float x, float y, int frame) {
+        {
             if (w.group[i] < 0) {
-                float dx = w.goalX[i] - w.px[i], dy = w.goalY[i] - w.py[i];
+                float dx = w.goalX[i] - x, dy = w.goalY[i] - y;
                 if (dx * dx + dy * dy < 400f) {
-                    long h = (i * 0x9E3779B97F4A7C15L) ^ (w.frame * 0xC2B2AE3D27D4EB4FL);
+                    long h = ((long) w.id[i] * 0x9E3779B97F4A7C15L) ^ (frame * 0xC2B2AE3D27D4EB4FL);
                     h ^= h >>> 29;
                     h *= 0xBF58476D1CE4E5B9L;
                     h ^= h >>> 32;

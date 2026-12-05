@@ -32,22 +32,32 @@ public final class World {
     // ----------------------------------------------------------------- agent state
     public float[] px, py, vx, vy;          // current
     public float[] nx, ny, nvx, nvy;        // next
-    public final int[] group;               // cluster index, or -1 for a wanderer
-    public final float[] offX, offY;        // formation offset inside the cluster
-    public final float[] goalX, goalY;      // wanderer goals
+    public int[] id;                        // stable agent id (its slot moves when sorted)
+    public int[] group;                     // cluster index, or -1 for a wanderer
+    public float[] offX, offY;              // formation offset inside the cluster
+    public float[] goalX, goalY;            // wanderer goals
     // AI output (own slots only)
-    public final float[] tx, ty;            // steering target
-    public final byte[] mode;               // 0 wander, 1 hold formation, 2 flee crowd, 3 regroup
-    public final byte[] shed;               // 1 if this frame's AI was skipped (stale decision reused)
+    public float[] tx, ty;                  // steering target
+    public byte[] mode;                     // 0 wander, 1 hold formation, 2 flee crowd, 3 regroup
+    public byte[] shed;                     // 1 if this frame's AI was skipped (stale decision reused)
     // pathfinding output
-    public final float[] wayX, wayY;
+    public float[] wayX, wayY;
     // animation output
-    public final float[] phase, pose;
+    public float[] phase, pose;
+
+    // ----------------------------------------------------------------- optimisation switches (same for every engine)
+    /** Keep agent data sorted by grid cell (map area), re-sorted every frame. */
+    public boolean sorted;
+    /** Reuse per-thread scratch buffers instead of allocating per agent. */
+    public boolean noAlloc;
+    /** Neighbour and separation loops with the Java Vector API (needs {@link #sorted}). */
+    public boolean simd;
 
     // ----------------------------------------------------------------- spatial grid (built once per frame)
     public final int[] cellStart;           // gridW*gridW + 1
-    public final int[] cellAgents;          // agents ordered by cell
+    public final int[] cellAgents;          // agents ordered by cell (identity when sorted)
     private final int[] cellOf;
+    private final int[] pos;                // slot of each id
 
     // ----------------------------------------------------------------- per-frame globals (read-only during systems)
     public int frame;
@@ -68,6 +78,8 @@ public final class World {
         px = new float[n]; py = new float[n]; vx = new float[n]; vy = new float[n];
         nx = new float[n]; ny = new float[n]; nvx = new float[n]; nvy = new float[n];
         group = new int[n];
+        id = new int[n];
+        pos = new int[n];
         offX = new float[n]; offY = new float[n];
         goalX = new float[n]; goalY = new float[n];
         tx = new float[n]; ty = new float[n]; mode = new byte[n]; shed = new byte[n];
@@ -96,6 +108,8 @@ public final class World {
         int hot = (int) (n * hotShare);
         float spread = size * 0.06f;
         for (int i = 0; i < n; i++) {
+            id[i] = i;
+            pos[i] = i;
             if (i < hot) {
                 // spawned battle by battle, so each cluster's agents are consecutive entities
                 int g = (int) ((long) i * clusters / hot);
@@ -149,7 +163,10 @@ public final class World {
 
     /**
      * Start of a frame, identical for every engine and sequential: move the hot spots and
-     * rebuild the spatial grid (a counting sort of agents by cell).
+     * rebuild the spatial grid (a counting sort of agents by cell). Agents of one cell are listed
+     * in id order, so the neighbour order, and so every float sum, is the same whether or not the
+     * agent data is sorted. With {@link #sorted}, the agent arrays are then permuted into cell
+     * order, so a cell's agents sit next to each other in memory.
      */
     public void beginFrame() {
         updateClusters();
@@ -165,10 +182,72 @@ public final class World {
         }
         int[] fill = cellAgents;
         int[] cursor = java.util.Arrays.copyOf(start, start.length - 1);
-        for (int i = 0; i < n; i++) {
+        for (int a = 0; a < n; a++) {
+            int i = pos[a];
             fill[cursor[cellOf[i]]++] = i;
         }
+        if (sorted) {
+            permute(fill);
+        }
     }
+
+    /** Moves the agent in slot {@code order[k]} to slot k, for every per-agent array. */
+    private void permute(int[] order) {
+        px = gather(px, order);
+        py = gather(py, order);
+        vx = gather(vx, order);
+        vy = gather(vy, order);
+        offX = gather(offX, order);
+        offY = gather(offY, order);
+        goalX = gather(goalX, order);
+        goalY = gather(goalY, order);
+        tx = gather(tx, order);
+        ty = gather(ty, order);
+        wayX = gather(wayX, order);
+        wayY = gather(wayY, order);
+        phase = gather(phase, order);
+        pose = gather(pose, order);
+        if (spareG == null) {
+            spareG = new int[n];
+            spareId = new int[n];
+            spareM = new byte[n];
+            spareS = new byte[n];
+        }
+        int[] g2 = spareG, id2 = spareId;
+        byte[] m2 = spareM, s2 = spareS;
+        spareG = group;
+        spareId = id;
+        spareM = mode;
+        spareS = shed;
+        for (int k = 0; k < n; k++) {
+            int i = order[k];
+            g2[k] = group[i];
+            id2[k] = id[i];
+            m2[k] = mode[i];
+            s2[k] = shed[i];
+        }
+        group = g2;
+        id = id2;
+        mode = m2;
+        shed = s2;
+        for (int k = 0; k < n; k++) {
+            pos[id[k]] = k;
+            order[k] = k;
+        }
+    }
+
+    private float[] gather(float[] a, int[] order) {
+        float[] b = spare.length == n ? spare : new float[n];
+        for (int k = 0; k < n; k++) {
+            b[k] = a[order[k]];
+        }
+        spare = a;
+        return b;
+    }
+
+    private float[] spare = new float[0];
+    private int[] spareG, spareId;
+    private byte[] spareM, spareS;
 
     /** End of a frame: the next buffers become current. */
     public void endFrame() {
@@ -201,7 +280,7 @@ public final class World {
             v = v * 31 + Float.floatToIntBits(vx[i]);
             v = v * 31 + Float.floatToIntBits(pose[i]);
             v = v * 31 + Float.floatToIntBits(wayX[i]) + mode[i];
-            h += v * (2 * i + 1);
+            h += v * (2L * id[i] + 1);
         }
         return h;
     }

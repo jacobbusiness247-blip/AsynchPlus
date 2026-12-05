@@ -148,3 +148,81 @@ artemis (systems + world setup),73,Artemis-odb ECS
 artemis-asyncplus (scheduler swap only),15,Par.runx1 Par.sumLongx1
 asyncplus (engine + @Parallel annotations),31,Par.runx1 @Parallelx8 (4 loops + the 4 per-agent functions they call)
 ```
+
+## Round 2: speed changes (4 cores, local)
+
+Requested changes, each added on top of the previous ones and measured separately
+(`scripts/run_game_opt.sh`, 3 runs each, medians). Changes 2–4 are in the shared world and game
+code, so the expert job system gets them too. Frames stay bit-identical: `EnginesAgreeTest` checks
+every engine, sorted and unsorted, with and without scratch reuse. The vector kernels add floats in
+a different order, so they are checked against the sequential vector run.
+
+What each change is:
+1. **Fused frame.** `Systems.fusedPass` runs one `@Parallel` loop in which each agent does AI,
+   path, physics, animation and its next-frame goal check back to back. This is the per-agent
+   dependency graph: an agent's later steps read only its own outputs and last frame's state, so
+   they need no barrier. Overlapping the next frame further is not possible without changing
+   results, because the next frame's spatial grid needs every agent's new position. For fairness
+   there is also `expert-fused`, the same fusion written by hand as one ForkJoin parallel-for.
+2. **Sorted layout.** The data was already struct-of-arrays. Each frame the agents are now permuted
+   into grid-cell order, so a cell's agents are contiguous in memory. Agents keep a stable id, and
+   a cell's neighbours are visited in id order, so sorting does not change a single bit.
+3. **No per-agent allocation.** The AI's neighbour buffers are per-thread scratch instead of five
+   new arrays per agent.
+4. **Vector API.** The AI neighbour scan and the physics separation loop use
+   `jdk.incubator.vector` over the contiguous cell ranges.
+5. **Scheduler settings** in `asyncplus-core`, all opt-in so other benchmarks are unchanged:
+   `-Dasyncplus.deep=auto` (log2(cores) + 4), `-Dasyncplus.spins` and `-Dasyncplus.yields` (idle
+   back-off, here 50 and 20 instead of 200 and 60), and `-Dasyncplus.minSplit` (do not split a loop
+   range below 16 iterations).
+
+
+### 50,000 agents
+
+| step | engine | runs | mean ms | p99 ms | missed 16 ms (of 600) | busy cores |
+|---|---|---|---|---|---|---|
+| baseline (as in the first report) | asyncplus | 3 | 39.3 | 53.1 | 600 | 3.88 |
+| baseline (as in the first report) | expert-jobsystem | 3 | 43.1 | 60.2 | 600 | 3.55 |
+| + data sorted by map area | asyncplus | 3 | 39.3 | 55.9 | 600 | 3.69 |
+| + data sorted by map area | expert-jobsystem | 3 | 41.8 | 58.9 | 600 | 3.47 |
+| + no per-agent allocation | asyncplus | 3 | 38.9 | 55.0 | 600 | 3.71 |
+| + no per-agent allocation | expert-jobsystem | 3 | 42.6 | 60.7 | 600 | 3.47 |
+| + Vector API kernels | asyncplus | 3 | 27.9 | 35.8 | 600 | 3.63 |
+| + Vector API kernels | expert-jobsystem | 3 | 30.9 | 41.4 | 600 | 3.38 |
+| + fused frame (no barriers between systems) | asyncplus-fused | 3 | 27.4 | 35.1 | 600 | 3.67 |
+| + fused frame (no barriers between systems) | expert-fused | 3 | 27.8 | 38.4 | 600 | 3.57 |
+| + scheduler settings (deep=auto, shorter idle spin, min split 16) | asyncplus | 3 | 26.8 | 35.6 | 600 | 3.62 |
+| + scheduler settings (deep=auto, shorter idle spin, min split 16) | asyncplus-fused | 3 | 26.5 | 38.0 | 600 | 3.63 |
+
+### 20,000 agents
+
+| step | engine | runs | mean ms | p99 ms | missed 16 ms (of 600) | busy cores |
+|---|---|---|---|---|---|---|
+| baseline (as in the first report) | asyncplus | 3 | 14.9 | 19.4 | 104 | 3.87 |
+| baseline (as in the first report) | expert-jobsystem | 3 | 17.5 | 24.5 | 342 | 3.36 |
+| + data sorted by map area | asyncplus | 3 | 15.4 | 23.3 | 146 | 3.78 |
+| + data sorted by map area | expert-jobsystem | 3 | 17.2 | 24.4 | 326 | 3.29 |
+| + no per-agent allocation | asyncplus | 3 | 14.6 | 19.3 | 70 | 3.81 |
+| + no per-agent allocation | expert-jobsystem | 3 | 17.1 | 25.0 | 317 | 3.30 |
+| + Vector API kernels | asyncplus | 3 | 10.3 | 15.6 | 5 | 3.74 |
+| + Vector API kernels | expert-jobsystem | 3 | 12.1 | 16.8 | 8 | 3.21 |
+| + fused frame (no barriers between systems) | asyncplus-fused | 3 | 10.2 | 14.1 | 2 | 3.74 |
+| + fused frame (no barriers between systems) | expert-fused | 3 | 11.1 | 15.8 | 4 | 3.45 |
+| + scheduler settings (deep=auto, shorter idle spin, min split 16) | asyncplus | 3 | 10.2 | 15.4 | 3 | 3.72 |
+| + scheduler settings (deep=auto, shorter idle spin, min split 16) | asyncplus-fused | 3 | 10.1 | 14.5 | 1 | 3.73 |
+
+**Findings (4 cores).**
+- **The Vector API was by far the biggest gain, about 28% for both engines** (AsyncPlus 38.9 to
+  27.9 ms, expert 42.6 to 30.9 ms at 50,000 agents). It is not an AsyncPlus advantage: it speeds up
+  the shared game code.
+- **Sorting by map area and removing allocations gave 0–3%**, within the noise. Re-sorting costs a
+  sequential pass of about 1–2 ms per frame, which cancels most of the cache gain at this size.
+- **Fusing the frame helped the expert job system (10%) much more than AsyncPlus (2%).** AsyncPlus
+  already lost little time at the barriers between systems; the job-handle chain did.
+- **The scheduler settings gave 1–3% at 4 cores.** They target the 32-core issues (idle CPU, p99),
+  so they need a 32-core run to judge.
+- **Net result: AsyncPlus is ahead of the expert job system, but by a little.** Best against best
+  (both fused, both with changes 2–4), AsyncPlus was 4% faster at 50,000 agents (26.5 vs 27.8 ms)
+  and 9% faster at 20,000 agents (10.1 vs 11.1 ms, 1 vs 4 missed frames of 600). Against the
+  expert's original job-handle design with the same data changes it is 14–17% faster. A 4% gap is
+  within the noise of these runs.

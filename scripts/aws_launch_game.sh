@@ -4,6 +4,7 @@
 # scripts/run_game.sh at 8, 16 and 32 cores, uploads the results to a new S3 bucket, then the
 # instance terminates itself. A hard limit stops it after 90 minutes whatever happens, to cap the cost.
 set -euo pipefail
+RUN=${RUN:-base}   # RUN=opt runs the speed-up ladder instead of the engine comparison
 REGION=${AWS_REGION:-$(aws configure get region || echo us-east-1)}
 ACCOUNT=$(aws sts get-caller-identity --query Account --output text)
 TAG=asyncplus-bench
@@ -58,6 +59,13 @@ git checkout claude/project-thread-z8z8ml
 mvn -q -DskipTests install -pl asyncplus-processor,gamebench -am
 mkdir -p results/game && lscpu > results/game/machine.txt
 N=\$(nproc)
+if [ "$RUN" = opt ]; then
+  # the speed-up ladder (scripts/run_game_opt.sh) at 16 and 32 cores
+  for c in 16 \$N; do
+    SCENES="50000:false 400000:false" FRAMES=400 scripts/run_game_opt.sh \$c 3 || true
+    up /var/log/asyncplus.log progress.log
+  done
+else
 for c in 8 16 \$N; do
   # the 50,000-agent scene, every engine
   SCENES="50000:false 50000:true" FRAMES=600 scripts/run_game.sh \$c 3 -Dasyncplus.pin=true || true
@@ -66,6 +74,7 @@ for c in 8 16 \$N; do
     scripts/run_game.sh \$c 2 -Dwarmup=100 -Dasyncplus.pin=true || true
   up /var/log/asyncplus.log progress.log
 done
+fi
 tar czf /root/cloud-results.tgz results/game
 up /root/cloud-results.tgz cloud-results.tgz
 up /var/log/asyncplus.log progress.log

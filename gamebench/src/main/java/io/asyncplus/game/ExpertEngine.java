@@ -14,14 +14,29 @@ public final class ExpertEngine implements Engine {
     /** Agents per batch; 64 is the usual recommendation for light per-entity jobs. */
     static final int BATCH = Integer.getInteger("gamebench.batch", 64);
     private final ForkJoinPool pool;
+    private final boolean fused;
 
     public ExpertEngine(int workers) {
+        this(workers, false);
+    }
+
+    /**
+     * {@code fused}: the hand-written equivalent of the AsyncPlus fused frame, one parallel-for
+     * job that runs all four systems per agent, with no job-handle chain between them.
+     */
+    public ExpertEngine(int workers, boolean fused) {
         this.pool = new ForkJoinPool(workers);
+        this.fused = fused;
     }
 
     @Override
     public String name() {
-        return "expert-jobsystem";
+        return fused ? "expert-fused" : "expert-jobsystem";
+    }
+
+    @Override
+    public boolean retargetsInline() {
+        return fused;
     }
 
     /** A job handle: completes when the job and everything it depends on has finished. */
@@ -32,6 +47,10 @@ public final class ExpertEngine implements Engine {
 
     @Override
     public void runSystems(World w) {
+        if (fused) {
+            pool.invoke(new ParallelFor(w, Systems::updateAgent, 0, w.n));
+            return;
+        }
         CompletableFuture<Void> ai = schedule(w, Systems::think, null);
         CompletableFuture<Void> path = schedule(w, Systems::plan, ai);
         CompletableFuture<Void> physics = schedule(w, Systems::move, path);
