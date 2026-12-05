@@ -20,6 +20,19 @@ final class Ctx {
     private volatile Set<Runnable> onCancel;
     private Runnable parentHook;
 
+    /** First real failure among the operands evaluated directly in this context (Eval.both, Eval.all). */
+    private Throwable failure;
+
+    synchronized void recordFailure(Throwable t) {
+        if (failure == null) {
+            failure = t;
+        }
+    }
+
+    synchronized Throwable failure() {
+        return failure;
+    }
+
     /** Whether this context has registered with its parent (done lazily, on its first hook). */
     private volatile boolean attached;
 

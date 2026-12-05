@@ -50,8 +50,21 @@ public final class Scheduler {
      */
     static final int SPINS = Integer.getInteger("asyncplus.spins", 200);
     static final int YIELDS = Integer.getInteger("asyncplus.yields", 60);
-    /** {@code -Dasyncplus.spinShare=F}: at most this share of the workers spin looking for work. Default 0.5. */
+    /**
+     * {@code -Dasyncplus.spinShare=F}: at most this share of the workers spin looking for work
+     * (default 0.5, as in Go's runtime), but never fewer than {@code asyncplus.minSpinners}
+     * (default 8). Small machines therefore keep every idle worker spinning: measured at 4 cores,
+     * capping them at 2 cost 15-20% on fine-grained recursion through slower wake-ups.
+     */
     static final double SPIN_SHARE = Double.parseDouble(System.getProperty("asyncplus.spinShare", "0.5"));
+    static final int MIN_SPINNERS = Integer.getInteger("asyncplus.minSpinners", 8);
+    /**
+     * {@code -Dasyncplus.joinSleep=true|false|auto}: whether a worker waiting for a stolen task
+     * sleeps after a short spin (true) or keeps yielding (false). Auto (default): sleep on
+     * machines with more than 8 workers, where idle yielding wasted cores in the 32-core runs;
+     * keep yielding on small ones, where the wake-up latency costs more than it saves.
+     */
+    final boolean joinSleep;
     /** Safety net only: a sleeping worker is woken by the producer of new work. */
     static final long PARK_NANOS = 20_000_000L;
     /** Worker stack size: waits that help with other work nest on the stack. */
@@ -71,6 +84,8 @@ public final class Scheduler {
             total += topology.workers(i);
         }
         workers = new Worker[total];
+        String js = System.getProperty("asyncplus.joinSleep", "auto");
+        joinSleep = js.equals("auto") ? total > 8 : Boolean.parseBoolean(js);
         boolean pin = Boolean.getBoolean("asyncplus.pin") && !topology.simulated();
         int k = 0;
         for (int i = 0; i < g; i++) {
@@ -141,7 +156,7 @@ public final class Scheduler {
 
     /** Starts spinning if fewer than half the workers (at least one) already are. */
     boolean startSpinning() {
-        int limit = Math.max(1, (int) (workers.length * SPIN_SHARE));
+        int limit = Math.max(Math.min(workers.length, MIN_SPINNERS), (int) (workers.length * SPIN_SHARE));
         while (true) {
             int s = spinners.get();
             if (s >= limit) {
@@ -460,6 +475,8 @@ public final class Scheduler {
                 if (++spins < SPINS) {
                     Thread.onSpinWait();
                 } else if (spins < SPINS + YIELDS) {
+                    Thread.yield();
+                } else if (!sched.joinSleep) {
                     Thread.yield();
                 } else {
                     j.waiter = this;

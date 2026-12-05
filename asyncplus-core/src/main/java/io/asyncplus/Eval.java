@@ -46,11 +46,10 @@ final class Eval {
      */
     static <A, B, R> R both(Ctx ctx, Expr<A> a, Expr<B> b, java.util.function.BiFunction<? super A, ? super B, ? extends R> f) {
         Ctx c = ctx.child();
-        AtomicReference<Throwable> err = new AtomicReference<>();
         try {
-            return Par.both(() -> guarded(c, a, err), () -> guarded(c, b, err), f);
+            return Par.both(() -> guarded(c, a), () -> guarded(c, b), f);
         } catch (RuntimeException | Error e) {
-            throw firstFailure(err, e);
+            throw firstFailure(c, e);
         } finally {
             c.release();
         }
@@ -64,36 +63,35 @@ final class Eval {
             return out;
         }
         Ctx c = ctx.child();
-        AtomicReference<Throwable> err = new AtomicReference<>();
         try {
             // a self-splitting loop: when workers are idle it is cut into one piece per idle
             // worker at once (Par.sumLong), instead of halving down a tree one level at a time
             Par.sumLong(0, n, i -> {
-                out[i] = guarded(c, exprs.get(i), err);
+                out[i] = guarded(c, exprs.get(i));
                 return 0L;
             });
         } catch (RuntimeException | Error e) {
-            throw firstFailure(err, e);
+            throw firstFailure(c, e);
         } finally {
             c.release();
         }
         return out;
     }
 
-    private static <T> T guarded(Ctx c, Expr<T> e, AtomicReference<Throwable> err) {
+    private static <T> T guarded(Ctx c, Expr<T> e) {
         try {
             return e.evalSync(c);
         } catch (RuntimeException | Error t) {
             if (!(t instanceof CancellationException)) {
-                err.compareAndSet(null, t);
+                c.recordFailure(t);
             }
             c.cancel();
             throw t;
         }
     }
 
-    private static RuntimeException firstFailure(AtomicReference<Throwable> err, Throwable thrown) {
-        Throwable t = err.get();
+    private static RuntimeException firstFailure(Ctx c, Throwable thrown) {
+        Throwable t = c.failure();
         if (t == null) {
             t = thrown;
         }
