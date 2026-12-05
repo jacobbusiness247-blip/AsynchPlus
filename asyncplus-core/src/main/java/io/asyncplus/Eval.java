@@ -37,6 +37,70 @@ final class Eval {
         return new AsyncException(t);
     }
 
+    // ------------------------------------------------------------------ direct evaluation
+
+    /**
+     * Direct evaluation of two operands as one {@link Par} opportunity, with the semantics of the
+     * future-based path: if one side fails, the other is cancelled (an I/O leaf in it is
+     * interrupted), and the first real failure is the one reported.
+     */
+    static <A, B, R> R both(Ctx ctx, Expr<A> a, Expr<B> b, java.util.function.BiFunction<? super A, ? super B, ? extends R> f) {
+        Ctx c = ctx.child();
+        try {
+            return Par.both(() -> guarded(c, a), () -> guarded(c, b), f);
+        } catch (RuntimeException | Error e) {
+            throw firstFailure(c, e);
+        } finally {
+            c.release();
+        }
+    }
+
+    /** Direct evaluation of all expressions in parallel, as one parallel loop over them. */
+    static Object[] all(Ctx ctx, List<? extends Expr<?>> exprs) {
+        int n = exprs.size();
+        Object[] out = new Object[n];
+        if (n == 0) {
+            return out;
+        }
+        Ctx c = ctx.child();
+        try {
+            // a self-splitting loop: when workers are idle it is cut into one piece per idle
+            // worker at once (Par.sumLong), instead of halving down a tree one level at a time
+            Par.sumLong(0, n, i -> {
+                out[i] = guarded(c, exprs.get(i));
+                return 0L;
+            });
+        } catch (RuntimeException | Error e) {
+            throw firstFailure(c, e);
+        } finally {
+            c.release();
+        }
+        return out;
+    }
+
+    private static <T> T guarded(Ctx c, Expr<T> e) {
+        try {
+            return e.evalSync(c);
+        } catch (RuntimeException | Error t) {
+            if (!(t instanceof CancellationException)) {
+                c.recordFailure(t);
+            }
+            c.cancel();
+            throw t;
+        }
+    }
+
+    private static RuntimeException firstFailure(Ctx c, Throwable thrown) {
+        Throwable t = c.failure();
+        if (t == null) {
+            t = thrown;
+        }
+        if (t instanceof Error x) {
+            throw x;
+        }
+        return (RuntimeException) t;
+    }
+
     /**
      * Evaluates {@code e}; if it is a CPU leaf and this thread is a CPU worker, runs it right
      * here instead of handing it to the pool (work-first: used for a continuation, which has
@@ -44,7 +108,7 @@ final class Eval {
      */
     static <T> CompletableFuture<T> evalInlineIfLeaf(Expr<T> e, Ctx ctx) {
         ThrowingSupplier<T> leaf = e.cpuLeaf();
-        AsyncRuntime.CpuWorker w;
+        Scheduler.Worker w;
         if (leaf == null || (w = AsyncRuntime.inlineWorker()) == null) {
             return e.eval(ctx);
         }
@@ -62,8 +126,40 @@ final class Eval {
         }
     }
 
+    /**
+     * Runs a CPU leaf as a job on the CPU executor (the {@link Par} workers by default). A CPU
+     * leaf registers no cancel hook: cancellation is checked when the job starts, and a leaf
+     * that is already running finishes (CPU code does not react to interrupts anyway). The hook
+     * was most of a small leaf's cost, and all leaves of one evaluation contended on it.
+     */
+    static <T> CompletableFuture<T> runCpuLeaf(Ctx ctx, ThrowingSupplier<T> supplier) {
+        CompletableFuture<T> f = new CompletableFuture<>();
+        Runnable task = () -> {
+            if (ctx.isCancelled()) {
+                f.completeExceptionally(new CancellationException("cancelled"));
+                return;
+            }
+            try {
+                f.complete(supplier.get());
+            } catch (Throwable t) {
+                f.completeExceptionally(t);
+            } finally {
+                Thread.interrupted(); // never leak an interrupt into a pooled thread
+            }
+        };
+        try {
+            AsyncRuntime.executor(true).execute(task);
+        } catch (RejectedExecutionException e) {
+            f.completeExceptionally(e);
+        }
+        return f;
+    }
+
     /** Runs a leaf on an executor; cancelling the context interrupts the running leaf. */
     static <T> CompletableFuture<T> runLeaf(Ctx ctx, ThrowingSupplier<T> supplier, boolean onCpu) {
+        if (onCpu) {
+            return runCpuLeaf(ctx, supplier);
+        }
         CompletableFuture<T> f = new CompletableFuture<>();
         AtomicReference<Thread> runner = new AtomicReference<>();
         Object lock = new Object();

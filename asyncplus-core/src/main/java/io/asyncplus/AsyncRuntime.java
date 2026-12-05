@@ -3,7 +3,6 @@ package io.asyncplus;
 import java.util.concurrent.Executor;
 import java.util.concurrent.ExecutorService;
 import java.util.concurrent.Executors;
-import java.util.concurrent.ForkJoinPool;
 import java.util.concurrent.ScheduledExecutorService;
 import java.util.concurrent.ScheduledThreadPoolExecutor;
 
@@ -14,33 +13,25 @@ import java.util.concurrent.ScheduledThreadPoolExecutor;
 public final class AsyncRuntime {
     private static volatile ExecutorService io = Executors.newVirtualThreadPerTaskExecutor();
     /**
-     * CPU leaves run on a dedicated pool with one worker per available processor. (The JDK's
-     * common pool keeps one processor back for the calling thread, so with it AsyncPlus used
-     * only 3 of 4 cores while the caller sat blocked waiting for the result.)
+     * CPU leaves run on the {@link Par} workers by default, the same threads as fine-grained
+     * {@code Par} code and directly evaluated expressions. (A second pool of one thread per core
+     * ran twice as many threads as cores when both were busy, and each leaf paid for a
+     * ForkJoin task plus a cancel hook.) {@link #setCpuExecutor} still swaps in any executor.
      */
-    private static volatile ExecutorService cpu = new ForkJoinPool(Runtime.getRuntime().availableProcessors(),
-            CpuWorker::new, null, true);
-
-    /** A CPU pool worker; tracks how deeply CPU leaves are running inline on it. */
-    static final class CpuWorker extends java.util.concurrent.ForkJoinWorkerThread {
-        int inlineDepth;
-
-        CpuWorker(ForkJoinPool pool) {
-            super(pool);
-        }
-    }
+    private static volatile ExecutorService cpu;
 
     /** Max nesting of inline CPU leaves on one thread (each completion can trigger the next). */
     static final int MAX_INLINE_DEPTH = 32;
 
     /**
-     * The current thread if it is a worker of the current CPU pool with room to run a CPU
-     * leaf inline, otherwise null.
+     * The current thread if it is a worker of the {@link Par} scheduler that runs CPU leaves,
+     * with room to run a CPU leaf inline, otherwise null.
      */
-    static CpuWorker inlineWorker() {
-        return Thread.currentThread() instanceof CpuWorker w && w.getPool() == cpu
+    static Scheduler.Worker inlineWorker() {
+        return cpu == null && Thread.currentThread() instanceof Scheduler.Worker w && w.sched == Par.scheduler()
                 && w.inlineDepth < MAX_INLINE_DEPTH ? w : null;
     }
+
     private static final ScheduledExecutorService TIMERS = newTimers();
 
     private AsyncRuntime() {
@@ -61,9 +52,10 @@ public final class AsyncRuntime {
         return io;
     }
 
-    /** Executor for CPU-bound leaves (default: a ForkJoin pool with one worker per processor). */
+    /** Executor for CPU-bound leaves (default: the {@link Par} workers). */
     public static ExecutorService cpu() {
-        return cpu;
+        ExecutorService c = cpu;
+        return c != null ? c : ParExecutor.INSTANCE;
     }
 
     static ScheduledExecutorService timers() {
@@ -74,11 +66,50 @@ public final class AsyncRuntime {
         io = executor;
     }
 
+    /** Replaces the CPU executor; {@code null} goes back to the {@link Par} workers. */
     public static void setCpuExecutor(ExecutorService executor) {
         cpu = executor;
     }
 
     static Executor executor(boolean onCpu) {
-        return onCpu ? cpu : io;
+        if (!onCpu) {
+            return io;
+        }
+        ExecutorService c = cpu;
+        return c != null ? c : ParExecutor.INSTANCE;
+    }
+
+    /** The {@link Par} workers as an executor service (shutdown is a no-op: they are shared). */
+    static final class ParExecutor extends java.util.concurrent.AbstractExecutorService {
+        static final ParExecutor INSTANCE = new ParExecutor();
+
+        @Override
+        public void execute(Runnable command) {
+            Par.scheduler().execute(command);
+        }
+
+        @Override
+        public void shutdown() {
+        }
+
+        @Override
+        public java.util.List<Runnable> shutdownNow() {
+            return java.util.List.of();
+        }
+
+        @Override
+        public boolean isShutdown() {
+            return false;
+        }
+
+        @Override
+        public boolean isTerminated() {
+            return false;
+        }
+
+        @Override
+        public boolean awaitTermination(long timeout, java.util.concurrent.TimeUnit unit) {
+            return false;
+        }
     }
 }

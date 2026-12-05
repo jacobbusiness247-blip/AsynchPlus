@@ -16,8 +16,22 @@ final class Ctx {
     private final Ctx root;
     final Vars vars;
     private volatile boolean cancelled;
-    private final Set<Runnable> onCancel = ConcurrentHashMap.newKeySet();
-    private final Runnable parentHook;
+    /** Cancel hooks, created on first use: most contexts never get one. */
+    private volatile Set<Runnable> onCancel;
+    private Runnable parentHook;
+
+    /** First real failure among the operands evaluated directly in this context (Eval.both, Eval.all). */
+    private Throwable failure;
+
+    synchronized void recordFailure(Throwable t) {
+        if (failure == null) {
+            failure = t;
+        }
+    }
+
+    synchronized Throwable failure() {
+        return failure;
+    }
 
     /** Whether this context has registered with its parent (done lazily, on its first hook). */
     private volatile boolean attached;
@@ -29,13 +43,27 @@ final class Ctx {
         // A child does not register with its parent until something in it needs to be told
         // about cancellation (a running leaf, a timer, a permit wait). Most contexts never do,
         // and registering every one made thousands of evaluations contend on one parent.
-        this.parentHook = parent == null ? null : this::cancel;
+    }
+
+    private Set<Runnable> hooks() {
+        Set<Runnable> s = onCancel;
+        if (s == null) {
+            synchronized (this) {
+                s = onCancel;
+                if (s == null) {
+                    s = ConcurrentHashMap.newKeySet();
+                    onCancel = s;
+                }
+            }
+        }
+        return s;
     }
 
     private void attach() {
         if (parent != null && !attached) {
             synchronized (this) {
                 if (!attached) {
+                    parentHook = this::cancel;
                     attached = true;
                     parent.onCancel(parentHook);
                 }
@@ -74,18 +102,22 @@ final class Ctx {
     /** Registers a hook that runs when this context is cancelled (immediately if it already is). */
     void onCancel(Runnable hook) {
         attach();
-        onCancel.add(hook);
+        Set<Runnable> set = hooks();
+        set.add(hook);
         if (isCancelled()) {
             if (!cancelled) {
                 cancel(); // an ancestor was cancelled before this context attached
-            } else if (onCancel.remove(hook)) {
+            } else if (set.remove(hook)) {
                 hook.run(); // cancelled already: the cancel loop may have missed this hook
             }
         }
     }
 
     void removeOnCancel(Runnable hook) {
-        onCancel.remove(hook);
+        Set<Runnable> set = onCancel;
+        if (set != null) {
+            set.remove(hook);
+        }
     }
 
     /** Detaches this context from its parent once the subtree has finished. */
@@ -100,8 +132,13 @@ final class Ctx {
             return;
         }
         cancelled = true;
-        for (Runnable hook : onCancel) {
-            if (onCancel.remove(hook)) {
+        Set<Runnable> set = onCancel;
+        if (set == null) {
+            release();
+            return;
+        }
+        for (Runnable hook : set) {
+            if (set.remove(hook)) {
                 try {
                     hook.run();
                 } catch (RuntimeException ignored) {

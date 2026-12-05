@@ -4,8 +4,10 @@ import java.io.IOException;
 import java.nio.file.Files;
 import java.nio.file.Path;
 import java.util.SplittableRandom;
+import java.lang.invoke.VarHandle;
 import java.util.concurrent.ConcurrentLinkedQueue;
-import java.util.concurrent.TimeUnit;
+import java.util.concurrent.Executor;
+import java.util.concurrent.atomic.AtomicBoolean;
 import java.util.concurrent.atomic.AtomicInteger;
 import java.util.concurrent.locks.LockSupport;
 import java.util.function.Supplier;
@@ -17,15 +19,17 @@ import java.util.function.Supplier;
  *   <li>Workers are split into groups that follow the machine's NUMA nodes
  *       ({@link Topology}); with {@code -Dasyncplus.pin=true} each worker is pinned to the
  *       CPUs of its node, so memory it allocates and touches stays local.</li>
- *   <li>Each worker owns a deque (Cilk-5's THE protocol: the owner pushes and pops at the
- *       bottom without locking unless a thief races for the last task; thieves take the
- *       oldest, biggest task from the top).</li>
+ *   <li>Each worker owns a lock-free Chase-Lev deque ({@link WorkDeque}): the owner pushes
+ *       and pops at the bottom, thieves take the oldest, biggest task from the top with one
+ *       compare-and-set. A second deque holds independent jobs such as CPU leaves of
+ *       expressions, so they share the workers with {@link Par} instead of a second pool.</li>
  *   <li>Stealing is hierarchical: a worker first tries victims in its own group, and only
  *       then workers on other nodes, so work and data move across sockets as little as
  *       possible.</li>
- *   <li>Hot per-worker fields are padded onto their own cache lines (no false sharing), and
- *       idle workers spin briefly, then park; a new task wakes one parked worker, preferring
- *       its own group.</li>
+ *   <li>Hot per-worker fields are padded onto their own cache lines (no false sharing). At
+ *       most half the workers spin looking for work at a time (as in Go's runtime); the rest
+ *       sleep until a new task wakes one of them, preferring its own group. A worker waiting
+ *       for a stolen task helps the thief first (leapfrogging).</li>
  * </ul>
  */
 public final class Scheduler {
@@ -33,9 +37,10 @@ public final class Scheduler {
     final Worker[][] groups;
     final Topology topology;
     private final ConcurrentLinkedQueue<Job> submissions = new ConcurrentLinkedQueue<>();
-    @SuppressWarnings("unchecked")
-    private final ConcurrentLinkedQueue<Worker>[] parked;
+    /** Workers that are parked (or about to park). */
     final PaddedCounter idle = new PaddedCounter();
+    /** Workers spinning in search of work; capped at half the workers. */
+    final PaddedCounter spinners = new PaddedCounter();
     /** Workers looking for work (spinning or parked): the "someone is hungry" signal. */
     final PaddedCounter hungry = new PaddedCounter();
     /**
@@ -45,28 +50,46 @@ public final class Scheduler {
      */
     static final int SPINS = Integer.getInteger("asyncplus.spins", 200);
     static final int YIELDS = Integer.getInteger("asyncplus.yields", 60);
+    /**
+     * {@code -Dasyncplus.spinShare=F}: at most this share of the workers spin looking for work
+     * (default 0.5, as in Go's runtime), but never fewer than {@code asyncplus.minSpinners}
+     * (default 8). Small machines therefore keep every idle worker spinning: measured at 4 cores,
+     * capping them at 2 cost 15-20% on fine-grained recursion through slower wake-ups.
+     */
+    static final double SPIN_SHARE = Double.parseDouble(System.getProperty("asyncplus.spinShare", "0.5"));
+    static final int MIN_SPINNERS = Integer.getInteger("asyncplus.minSpinners", 8);
+    /**
+     * {@code -Dasyncplus.joinSleep=true|false|auto}: whether a worker waiting for a stolen task
+     * sleeps after a short spin (true) or keeps yielding (false). Auto (default): sleep on
+     * machines with more than 8 workers, where idle yielding wasted cores in the 32-core runs;
+     * keep yielding on small ones, where the wake-up latency costs more than it saves.
+     */
+    final boolean joinSleep;
+    /** Safety net only: a sleeping worker is woken by the producer of new work. */
+    static final long PARK_NANOS = 20_000_000L;
+    /** Worker stack size: waits that help with other work nest on the stack. */
+    static final long STACK_BYTES = Long.getLong("asyncplus.stackMb", 16L) << 20;
     private volatile boolean shutdown;
 
     public Scheduler(int nWorkers) {
         this(Topology.detect(nWorkers));
     }
 
-    @SuppressWarnings("unchecked")
     public Scheduler(Topology topology) {
         this.topology = topology;
         int g = topology.groups();
         groups = new Worker[g][];
-        parked = new ConcurrentLinkedQueue[g];
         int total = 0;
         for (int i = 0; i < g; i++) {
             total += topology.workers(i);
         }
         workers = new Worker[total];
+        String js = System.getProperty("asyncplus.joinSleep", "auto");
+        joinSleep = js.equals("auto") ? total > 8 : Boolean.parseBoolean(js);
         boolean pin = Boolean.getBoolean("asyncplus.pin") && !topology.simulated();
         int k = 0;
         for (int i = 0; i < g; i++) {
             groups[i] = new Worker[topology.workers(i)];
-            parked[i] = new ConcurrentLinkedQueue<>();
             for (int j = 0; j < groups[i].length; j++) {
                 Worker w = new Worker(this, k, i, pin ? topology.cpus.get(i) : null);
                 groups[i][j] = w;
@@ -111,18 +134,70 @@ public final class Scheduler {
         return submissions.poll();
     }
 
-    /** Wakes one parked worker, preferring {@code group}. */
+    /**
+     * Called after new work was queued: wakes one sleeping worker, preferring {@code group},
+     * unless a spinning worker will find the work anyway.
+     */
     void wakeOne(int group) {
-        if (idle.get() == 0) {
+        VarHandle.fullFence(); // the push must be visible before idle is read (see Worker.doze)
+        if (idle.get() == 0 || spinners.get() > 0) {
             return;
         }
-        for (int i = 0; i < parked.length; i++) {
-            Worker w = parked[(group + i) % parked.length].poll();
-            if (w != null) {
+        int n = workers.length;
+        int start = groups[group][0].index;
+        for (int i = 0; i < n; i++) {
+            Worker w = workers[(start + i) % n];
+            if (w.asleep.get() && w.asleep.compareAndSet(true, false)) {
                 LockSupport.unpark(w);
                 return;
             }
         }
+    }
+
+    /** Starts spinning if fewer than half the workers (at least one) already are. */
+    boolean startSpinning() {
+        int limit = Math.max(Math.min(workers.length, MIN_SPINNERS), (int) (workers.length * SPIN_SHARE));
+        while (true) {
+            int s = spinners.get();
+            if (s >= limit) {
+                return false;
+            }
+            if (spinners.cas(s, s + 1)) {
+                return true;
+            }
+        }
+    }
+
+    /** Whether any job is queued anywhere (read by a worker just before it parks). */
+    boolean anyWorkVisible() {
+        if (!submissions.isEmpty()) {
+            return true;
+        }
+        for (Worker w : workers) {
+            if (!w.deque.isEmpty() || !w.async.isEmpty()) {
+                return true;
+            }
+        }
+        return false;
+    }
+
+    /**
+     * Runs an independent job on the workers: on the calling worker's own queue if it is one
+     * of ours (cheap, and the data is warm), otherwise through the shared submission queue.
+     */
+    void execute(Runnable r) {
+        Job j = new RunJob(r);
+        if (Thread.currentThread() instanceof Worker w && w.sched == this && w.async.push(j)) {
+            wakeOne(w.group);
+            return;
+        }
+        submissions.add(j);
+        wakeOne(0);
+    }
+
+    /** This scheduler as an {@link Executor} for independent jobs. */
+    Executor executor() {
+        return this::execute;
     }
 
     // ------------------------------------------------------------------ jobs
@@ -132,6 +207,8 @@ public final class Scheduler {
         /** Next job promoted from the same loop (Par.sumLong), newest first. Owner only. */
         Job next;
         volatile Thread waiter;
+        /** The worker that stole this job, if one did (for leapfrogging). */
+        volatile Worker thief;
         Throwable error;
 
         abstract void exec();
@@ -159,6 +236,19 @@ public final class Scheduler {
             if (error != null) {
                 throw new AsyncException(error);
             }
+        }
+    }
+
+    static final class RunJob extends Job {
+        private final Runnable body;
+
+        RunJob(Runnable body) {
+            this.body = body;
+        }
+
+        @Override
+        void exec() {
+            body.run();
         }
     }
 
@@ -199,6 +289,10 @@ public final class Scheduler {
         void dec() {
             v.decrementAndGet();
         }
+
+        boolean cas(int expect, int update) {
+            return v.compareAndSet(expect, update);
+        }
     }
 
     abstract static class PadCounter {
@@ -209,35 +303,11 @@ public final class Scheduler {
         long p00, p01, p02, p03, p04, p05, p06, p07, p08, p09, p10, p11, p12, p13, p14, p15;
 
         Pad0(String name) {
-            super(name);
+            super(null, null, name, STACK_BYTES);
         }
     }
 
-    abstract static class HeadField extends Pad0 {
-        volatile int head;
-
-        HeadField(String name) {
-            super(name);
-        }
-    }
-
-    abstract static class Pad1 extends HeadField {
-        long q00, q01, q02, q03, q04, q05, q06, q07, q08, q09, q10, q11, q12, q13, q14, q15;
-
-        Pad1(String name) {
-            super(name);
-        }
-    }
-
-    abstract static class TailField extends Pad1 {
-        volatile int tail;
-
-        TailField(String name) {
-            super(name);
-        }
-    }
-
-    abstract static class Pad2 extends TailField {
+    abstract static class Pad2 extends Pad0 {
         long r00, r01, r02, r03, r04, r05, r06, r07, r08, r09, r10, r11, r12, r13, r14, r15;
 
         Pad2(String name) {
@@ -247,18 +317,19 @@ public final class Scheduler {
 
     // ------------------------------------------------------------------ workers
 
-    /** A worker thread: its deque, its latent-opportunity stack (used by {@link Par}) and its steal loop. */
+    /** A worker thread: its deques, its latent-opportunity stack (used by {@link Par}) and its steal loop. */
     static final class Worker extends Pad2 {
-        private static final int CAPACITY = 1 << 12;
-        private static final int MASK = CAPACITY - 1;
-
         final Scheduler sched;
         final int index;
         final int group;
         private final int[] pinTo;
-        private final Job[] deque = new Job[CAPACITY];
-        private final Object stealLock = new Object();
+        /** Tasks promoted by {@link Par}: popped in strict LIFO order by the frames that made them. */
+        final WorkDeque deque = new WorkDeque();
+        /** Independent jobs (CPU leaves of expressions, continuations): run in any order. */
+        final WorkDeque async = new WorkDeque();
         private final SplittableRandom rnd;
+        /** True while parked; whoever flips it to false owes the worker an unpark. */
+        final AtomicBoolean asleep = new AtomicBoolean();
 
         // latent opportunities (owner only)
         Object[] latent = new Object[64];
@@ -270,11 +341,18 @@ public final class Scheduler {
         int top;
         int oldest;
         int countdown = 32;
+        /** Calls between two looks for hungry workers; adapts to the cost of a call (Par.check). */
+        int checkEvery = 32;
+        long lastCheck;
         // last answer of Par.weight, for repeated calls at the same latent depth
         int weightTop = -1;
         int weightOldest = -1;
         int weightValue;
         long lastBeat = System.nanoTime();
+        /** Nesting of CPU leaves run inline on this worker (expression continuations). */
+        int inlineDepth;
+        /** Nesting of waits during which this worker ran other jobs on its own stack. */
+        int helpDepth;
 
         Worker(Scheduler sched, int index, int group, int[] pinTo) {
             super("asyncplus-worker-" + group + "-" + index);
@@ -286,63 +364,31 @@ public final class Scheduler {
             setDaemon(true);
         }
 
-        // ---- deque (THE protocol) --------------------------------------------
+        // ---- the Par deque ---------------------------------------------------
 
         /** Owner: pushes a job; false if the deque is full (the caller then runs it inline). */
         boolean push(Job j) {
-            int t = tail;
-            if (t - head >= CAPACITY - 1) {
-                return false;
-            }
-            deque[t & MASK] = j;
-            tail = t + 1;
-            return true;
+            return deque.push(j);
         }
 
         /** Owner: pops the newest job, or null if thieves took everything. */
         Job pop() {
-            int t = tail - 1;
-            tail = t;
-            if (head > t) {
-                tail = t + 1;
-                synchronized (stealLock) {
-                    tail = t;
-                    if (head > t) {
-                        tail = t + 1;
-                        return null;
-                    }
-                }
-            }
-            Job j = deque[t & MASK];
-            deque[t & MASK] = null;
-            return j;
-        }
-
-        /** Thief: takes the oldest job, or null. */
-        Job steal() {
-            if (head >= tail) {
-                return null;
-            }
-            synchronized (stealLock) {
-                int h = head;
-                head = h + 1;
-                if (h + 1 > tail) {
-                    head = h;
-                    return null;
-                }
-                return deque[h & MASK];
-            }
+            return deque.pop();
         }
 
         boolean queueEmpty() {
-            return tail - head <= 0;
+            return deque.isEmpty();
         }
 
         // ---- stealing --------------------------------------------------------
 
-        /** Tries the own group first, then other groups. */
+        /** Own independent jobs first, then submissions, then the own group, then other groups. */
         Job findWork() {
-            Job j = sched.pollSubmission();
+            Job j = async.pop();
+            if (j != null) {
+                return j;
+            }
+            j = sched.pollSubmission();
             if (j != null) {
                 return j;
             }
@@ -350,7 +396,7 @@ public final class Scheduler {
             if (mine.length > 1) {
                 for (int i = 0; i < 2 * mine.length; i++) {
                     Worker v = mine[rnd.nextInt(mine.length)];
-                    if (v != this && (j = v.steal()) != null) {
+                    if (v != this && (j = v.stealFrom(this)) != null) {
                         return j;
                     }
                 }
@@ -359,7 +405,7 @@ public final class Scheduler {
             if (sched.groups.length > 1) {
                 for (int i = 0; i < all.length; i++) {
                     Worker v = all[rnd.nextInt(all.length)];
-                    if (v.group != group && (j = v.steal()) != null) {
+                    if (v.group != group && (j = v.stealFrom(this)) != null) {
                         return j;
                     }
                 }
@@ -367,54 +413,60 @@ public final class Scheduler {
             return null;
         }
 
-        /** Waits for a job a thief took, running other work meanwhile. */
+        /** Takes a job from this worker for {@code thief}, recording who took it. */
+        Job stealFrom(Worker thief) {
+            Job j = deque.steal();
+            if (j != null) {
+                j.thief = thief;
+                return j;
+            }
+            return async.steal();
+        }
+
+        /**
+         * Waits for a job a thief took, running other work meanwhile. Leapfrogging (Wagner and
+         * Calder 1993): the thief's deque holds the pieces of the very job we are waiting for,
+         * so take work from it first; random work could be much longer than the job itself and
+         * would keep this frame waiting after the job is done. After a short spin the worker
+         * sleeps until the job completes or new work arrives, instead of yielding forever.
+         */
         void join(Job j) {
+            join(j, false, sched.joinSleep);
+        }
+
+        /**
+         * {@link #join(Job)}; with {@code selfSteal} the worker may also take the oldest task of
+         * its own deque, for a wait that is not for one of its own tasks (an expression waiting
+         * for I/O). Taking from the top keeps the newer tasks in the order their frames pop them.
+         * With {@code mayDoze} it sleeps once there is nothing to do: always when waiting for I/O,
+         * whose completion needs a free core (virtual threads) more than this worker needs to spin.
+         */
+        void join(Job j, boolean selfSteal, boolean mayDoze) {
             // A worker waiting for a thief is hungry too: say so, or the workers still busy
             // will never promote work for it (with 2 workers this left one core spinning).
             int spins = 0;
             boolean isHungry = false;
             while (!j.done) {
-                Job other = findWork();
+                Job other = null;
+                Worker thief = j.thief;
+                if (thief != null) {
+                    other = thief.deque.steal();
+                    if (other != null) {
+                        other.thief = this;
+                    }
+                }
+                if (other == null && selfSteal) {
+                    other = deque.steal();
+                }
+                if (other == null) {
+                    other = findWork();
+                }
                 if (other != null) {
                     if (isHungry) {
                         sched.hungry.dec();
                         isHungry = false;
                     }
                     other.run();
-                    spins = 0;
-                } else {
-                    if (!isHungry) {
-                        sched.hungry.inc();
-                        isHungry = true;
-                    }
-                    if (++spins < 256) {
-                        Thread.onSpinWait();
-                    } else {
-                        Thread.yield();
-                    }
-                }
-            }
-            if (isHungry) {
-                sched.hungry.dec();
-            }
-        }
-
-        @Override
-        public void run() {
-            if (pinTo != null) {
-                pin(pinTo);
-            }
-            int spins = 0;
-            boolean isHungry = true;
-            sched.hungry.inc();
-            while (!sched.shutdown) {
-                Job j = findWork();
-                if (j != null) {
-                    if (isHungry) {
-                        sched.hungry.dec();
-                        isHungry = false;
-                    }
-                    j.run();
                     spins = 0;
                     continue;
                 }
@@ -426,14 +478,82 @@ public final class Scheduler {
                     Thread.onSpinWait();
                 } else if (spins < SPINS + YIELDS) {
                     Thread.yield();
+                } else if (!mayDoze) {
+                    Thread.yield();
                 } else {
-                    sched.idle.inc();
-                    sched.parked[group].add(this);
-                    LockSupport.parkNanos(this, TimeUnit.MICROSECONDS.toNanos(500));
-                    sched.parked[group].remove(this);
-                    sched.idle.dec();
-                    spins = SPINS * 3 / 4;
+                    j.waiter = this;
+                    doze(j);
+                    spins = SPINS; // after a wake-up, yield a little before sleeping again
                 }
+            }
+            if (isHungry) {
+                sched.hungry.dec();
+            }
+        }
+
+        /**
+         * Parks until a producer wakes this worker for new work, {@code until} completes (if not
+         * null), or a safety timeout passes. Before parking it looks once more for queued work, so
+         * a job pushed just before the worker went to sleep cannot be missed: the producer pushes
+         * and then reads {@code idle}, the worker raises {@code idle} and then reads the deques.
+         */
+        void doze(Job until) {
+            asleep.set(true);
+            sched.idle.inc();
+            VarHandle.fullFence();
+            if ((until == null || !until.done) && !sched.shutdown && !sched.anyWorkVisible()) {
+                LockSupport.parkNanos(this, PARK_NANOS);
+            }
+            asleep.set(false);
+            sched.idle.dec();
+        }
+
+        @Override
+        public void run() {
+            if (pinTo != null) {
+                pin(pinTo);
+            }
+            int spins = 0;
+            boolean isHungry = true;
+            sched.hungry.inc();
+            boolean spinning = sched.startSpinning();
+            while (!sched.shutdown) {
+                Job j = findWork();
+                if (j != null) {
+                    if (isHungry) {
+                        sched.hungry.dec();
+                        isHungry = false;
+                    }
+                    if (spinning) {
+                        sched.spinners.dec();
+                        spinning = false;
+                    }
+                    j.run();
+                    spins = 0;
+                    continue;
+                }
+                if (!isHungry) {
+                    sched.hungry.inc();
+                    isHungry = true;
+                }
+                if (!spinning && spins == 0) {
+                    spinning = sched.startSpinning();
+                }
+                if (spinning && ++spins < SPINS) {
+                    Thread.onSpinWait();
+                } else if (spinning && spins < SPINS + YIELDS) {
+                    Thread.yield();
+                } else {
+                    if (spinning) {
+                        sched.spinners.dec();
+                        spinning = false;
+                    }
+                    doze(null);
+                    spins = 0;
+                }
+            }
+            if (spinning) {
+                sched.spinners.dec();
             }
         }
 
