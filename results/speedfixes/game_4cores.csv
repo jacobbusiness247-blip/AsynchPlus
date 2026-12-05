@@ -1,0 +1,13 @@
+version,repeat,engine,cores,agents,budget,sorted,noalloc,simd,mean_ms,p50_ms,p95_ms,p99_ms,max_ms,missed_16ms,frames,busy_cores,shed_pct_of_low_priority,checksum
+base,1,asyncplus,4,50000,false,false,false,false,36.63,36.35,48.02,52.06,72.30,600,600,3.89,0.0,5325100052745342277
+base,1,expert-jobsystem,4,50000,false,false,false,false,37.48,37.12,49.39,54.85,73.25,600,600,3.55,0.0,5325100052745342277
+new,1,asyncplus,4,50000,false,false,false,false,36.93,37.70,46.90,49.65,96.12,600,600,3.88,0.0,5325100052745342277
+new,1,expert-jobsystem,4,50000,false,false,false,false,40.78,39.49,54.29,58.96,82.19,600,600,3.54,0.0,5325100052745342277
+base,2,asyncplus,4,50000,false,false,false,false,35.62,36.36,44.96,48.94,75.70,600,600,3.89,0.0,5325100052745342277
+base,2,expert-jobsystem,4,50000,false,false,false,false,39.50,38.75,53.39,58.58,82.97,600,600,3.54,0.0,5325100052745342277
+new,2,asyncplus,4,50000,false,false,false,false,36.54,36.05,47.86,52.45,78.89,600,600,3.89,0.0,5325100052745342277
+new,2,expert-jobsystem,4,50000,false,false,false,false,39.76,39.13,51.86,57.85,122.65,600,600,3.54,0.0,5325100052745342277
+base,3,asyncplus,4,50000,false,false,false,false,37.97,36.70,50.95,54.55,78.96,600,600,3.88,0.0,5325100052745342277
+base,3,expert-jobsystem,4,50000,false,false,false,false,41.67,41.25,55.00,59.93,97.01,600,600,3.55,0.0,5325100052745342277
+new,3,asyncplus,4,50000,false,false,false,false,37.00,36.66,52.11,55.66,94.96,600,600,3.90,0.0,5325100052745342277
+new,3,expert-jobsystem,4,50000,false,false,false,false,42.61,41.28,55.80,60.14,86.59,600,600,3.55,0.0,5325100052745342277

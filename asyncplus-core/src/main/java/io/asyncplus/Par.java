@@ -152,7 +152,7 @@ public final class Par {
         f.whenComplete((v, e) -> marker.run());
         w.helpDepth++;
         try {
-            w.join(marker, true);
+            w.join(marker, true, true);
         } finally {
             w.helpDepth--;
         }
@@ -645,11 +645,24 @@ public final class Par {
      * can run the rest of the program meanwhile.
      */
     static void promoteAll(Worker w) {
-        while (w.oldest < w.top) {
-            if (!promoteOldest(w, 1, true)) {
-                return;
+        int top = w.top;
+        for (int i = 0; i < top; i++) {
+            if (w.kind[i] == 3) {
+                // every running loop, also one passed over as too short to split for a hungry
+                // worker: its remaining iterations must not wait behind the blocked one
+                int from = w.intArg[i];
+                int to = w.rangeHi[i];
+                if (to > from) {
+                    giveAway(w, i, (IntToLongFunction) w.latent[i], from, to, Math.min(to - from, 4), false);
+                }
+            } else if (i >= w.oldest && w.promoted[i] == null) {
+                w.oldest = i;
+                if (!promoteOldest(w, 1, true)) {
+                    return; // deque full
+                }
             }
         }
+        w.oldest = top;
     }
 
     /**

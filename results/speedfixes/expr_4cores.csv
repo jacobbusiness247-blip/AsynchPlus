@@ -1,0 +1,37 @@
+version,rep,cores,problem,median_ms,min_ms
+base,1,4,fib(27),62.57,58.56
+base,1,4,interpreter(2^18 leaves),93.41,75.17
+base,1,4,64 CPU leaves,7.10,6.08
+base,1,4,32 overlapping 5ms I/O calls,5.52,5.41
+base-direct,1,4,fib(27),10.70,6.20
+base-direct,1,4,interpreter(2^18 leaves),7.68,7.08
+base-direct,1,4,64 CPU leaves,7.32,6.21
+base-direct,1,4,32 overlapping 5ms I/O calls,5.62,5.37
+new,1,4,fib(27),8.45,7.12
+new,1,4,interpreter(2^18 leaves),9.67,8.80
+new,1,4,64 CPU leaves,6.73,5.92
+new,1,4,32 overlapping 5ms I/O calls,5.82,5.43
+base,2,4,fib(27),70.05,61.39
+base,2,4,interpreter(2^18 leaves),81.93,70.93
+base,2,4,64 CPU leaves,8.28,6.28
+base,2,4,32 overlapping 5ms I/O calls,5.54,5.38
+base-direct,2,4,fib(27),6.47,5.80
+base-direct,2,4,interpreter(2^18 leaves),8.28,6.98
+base-direct,2,4,64 CPU leaves,6.81,6.28
+base-direct,2,4,32 overlapping 5ms I/O calls,5.61,5.45
+new,2,4,fib(27),9.13,6.56
+new,2,4,interpreter(2^18 leaves),9.16,8.05
+new,2,4,64 CPU leaves,6.61,6.14
+new,2,4,32 overlapping 5ms I/O calls,5.78,5.50
+base,3,4,fib(27),63.25,57.79
+base,3,4,interpreter(2^18 leaves),81.22,74.34
+base,3,4,64 CPU leaves,7.04,6.18
+base,3,4,32 overlapping 5ms I/O calls,5.58,5.46
+base-direct,3,4,fib(27),6.13,5.61
+base-direct,3,4,interpreter(2^18 leaves),8.09,7.14
+base-direct,3,4,64 CPU leaves,6.96,6.07
+base-direct,3,4,32 overlapping 5ms I/O calls,5.42,5.32
+new,3,4,fib(27),8.75,6.88
+new,3,4,interpreter(2^18 leaves),9.30,8.04
+new,3,4,64 CPU leaves,6.34,5.84
+new,3,4,32 overlapping 5ms I/O calls,5.80,5.52

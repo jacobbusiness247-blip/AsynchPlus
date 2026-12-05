@@ -431,15 +431,17 @@ public final class Scheduler {
          * sleeps until the job completes or new work arrives, instead of yielding forever.
          */
         void join(Job j) {
-            join(j, false);
+            join(j, false, sched.joinSleep);
         }
 
         /**
          * {@link #join(Job)}; with {@code selfSteal} the worker may also take the oldest task of
          * its own deque, for a wait that is not for one of its own tasks (an expression waiting
          * for I/O). Taking from the top keeps the newer tasks in the order their frames pop them.
+         * With {@code mayDoze} it sleeps once there is nothing to do: always when waiting for I/O,
+         * whose completion needs a free core (virtual threads) more than this worker needs to spin.
          */
-        void join(Job j, boolean selfSteal) {
+        void join(Job j, boolean selfSteal, boolean mayDoze) {
             // A worker waiting for a thief is hungry too: say so, or the workers still busy
             // will never promote work for it (with 2 workers this left one core spinning).
             int spins = 0;
@@ -476,7 +478,7 @@ public final class Scheduler {
                     Thread.onSpinWait();
                 } else if (spins < SPINS + YIELDS) {
                     Thread.yield();
-                } else if (!sched.joinSleep) {
+                } else if (!mayDoze) {
                     Thread.yield();
                 } else {
                     j.waiter = this;
