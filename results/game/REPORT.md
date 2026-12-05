@@ -266,3 +266,56 @@ scene, after 10 ms.
   118 of 600), with mean frame time 14.0 vs 14.8 ms.
 - `Par.withDeadline` is a library primitive the expert job system does not have. It is most useful
   where the dropped work is a large share of the frame, which is not the case here.
+
+## Round 2 speed changes on 16 and 32 cores (AWS c7a.8xlarge)
+
+Same steps as the 4-core Round 2 table (`scripts/run_game_opt.sh`), with 400 measured frames and 3 runs
+per row. Cells show the median of 3 runs: mean ms / p99 ms / busy cores. Each step adds to the one above
+it. "fused" means asyncplus-fused versus expert-fused. "+scheduler" is AsyncPlus only
+(`deep=auto, spins=50, yields=20, minSplit=16`), shown for plain and fused AsyncPlus. At 50k agents,
+no row missed a 16 ms frame, except one miss for the expert job system with Vector kernels on 16 cores.
+At 400k agents, every frame was missed in every row.
+
+| step | 16c 50k AsyncPlus | 16c 50k expert | 32c 50k AsyncPlus | 32c 50k expert |
+|---|---|---|---|---|
+| baseline | 8.3 / 11.1 / 14.5 | 9.0 / 12.1 / 12.7 | 5.3 / 8.6 / 26.1 | 5.2 / 6.9 / 23.6 |
+| + sorted by map area | 9.1 / 11.9 / 12.5 | 9.7 / 12.7 / 10.8 | 6.9 / 9.6 / 19.9 | 6.8 / 8.2 / 16.3 |
+| + no per-agent allocation | 9.4 / 11.9 / 12.5 | 9.7 / 12.7 / 10.9 | 7.0 / 8.7 / 20.2 | 7.0 / 8.6 / 16.8 |
+| + Vector API kernels | 7.4 / 8.8 / 11.7 | 7.8 / 9.3 / 10.1 | 6.6 / 7.7 / 20.3 | 5.9 / 7.3 / 15.9 |
+| + fused frame | 6.8 / 8.0 / 11.9 | 7.0 / 8.6 / 10.9 | 4.9 / 5.7 / 18.9 | 5.1 / 5.8 / 15.9 |
+| + scheduler (plain) | 8.3 / 9.7 / 11.8 | | 5.7 / 6.5 / 17.8 | |
+| + scheduler (fused) | 6.7 / 8.0 / 11.8 | | 4.8 / 5.6 / 17.5 | |
+
+| step | 16c 400k AsyncPlus | 16c 400k expert | 32c 400k AsyncPlus | 32c 400k expert |
+|---|---|---|---|---|
+| baseline | 65.6 / 79.6 / 15.0 | 72.9 / 87.8 / 13.5 | 38.2 / 47.7 / 28.2 | 39.8 / 48.4 / 25.9 |
+| + sorted by map area | 62.0 / 73.0 / 13.3 | 67.3 / 79.3 / 11.9 | 41.9 / 50.0 / 22.2 | 43.6 / 51.2 / 19.3 |
+| + no per-agent allocation | 64.1 / 76.4 / 13.4 | 68.0 / 79.5 / 12.1 | 42.8 / 51.0 / 22.5 | 44.7 / 52.3 / 19.5 |
+| + Vector API kernels | 48.7 / 56.9 / 12.5 | 51.8 / 58.2 / 11.2 | 36.5 / 42.4 / 20.9 | 35.9 / 40.8 / 18.1 |
+| + fused frame | 47.4 / 54.4 / 12.9 | 50.5 / 58.1 / 11.9 | 32.1 / 38.4 / 20.9 | 33.3 / 38.1 / 18.4 |
+| + scheduler (plain) | 49.0 / 57.3 / 12.3 | | 35.0 / 41.3 / 19.2 | |
+| + scheduler (fused) | 45.9 / 52.9 / 12.6 | | 32.4 / 38.1 / 20.0 | |
+
+**Findings.**
+- **Best against best, AsyncPlus is ahead by 3–9% in all four cells.** The mean frame times are:
+  - 16c/50k: 6.7 vs 7.0 ms.
+  - 32c/50k: 4.8 vs 5.1 ms.
+  - 16c/400k: 45.9 vs 50.5 ms.
+  - 32c/400k: 32.1 vs 33.3 ms.
+
+  p99 is about equal at 32 cores (5.6 vs 5.8 ms; 38.1 vs 38.1 ms). This is a small lead, not a
+  decisive one.
+- **The Vector API is the only large gain**, as on 4 cores: 18–26% at 16 cores and 4–13% at 32 cores.
+- **Sorting by map area hurts at 32 cores.** The reordering pass is sequential and costs about
+  1.5 ms per frame (50k: 5.3 → 6.9 ms). At 16 cores with 400k agents it helps slightly (65.6 → 62.0 ms).
+- **The fused frame helps both engines most at 32 cores** (50k: AsyncPlus 6.6 → 4.9 ms, expert 5.9 → 5.1 ms).
+- **The scheduler settings mainly save CPU.** For plain AsyncPlus at 32 cores and 50k agents:
+  - Busy cores fell from 20.3 to 17.8.
+  - p99 improved from 7.7 to 6.5 ms.
+  - Mean frame time improved from 6.6 to 5.7 ms.
+
+  For the fused frame, the change is within noise.
+- **AsyncPlus keeps more cores busy than the expert job system** (about 2–4 more at 32 cores), so
+  part of its lead is bought with extra CPU.
+- **At 32 cores the sequential bookkeeping now dominates** (grid rebuild and reordering), so the
+  next gain should come from making that work parallel.
