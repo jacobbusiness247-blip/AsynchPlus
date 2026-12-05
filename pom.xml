@@ -16,6 +16,7 @@
     <module>benchmarks</module>
     <module>fairbench</module>
     <module>showcase</module>
+    <module>gamebench</module>
   </modules>
 
   <properties>

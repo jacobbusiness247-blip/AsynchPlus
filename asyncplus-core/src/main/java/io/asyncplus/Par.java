@@ -97,6 +97,43 @@ public final class Par {
         TASKS.reset();
     }
 
+    // ------------------------------------------------------------------ deadlines
+
+    private static volatile boolean expired;
+    private static final java.util.concurrent.ScheduledExecutorService TIMER =
+            java.util.concurrent.Executors.newSingleThreadScheduledExecutor(r -> {
+                Thread t = new Thread(r, "asyncplus-deadline");
+                t.setDaemon(true);
+                return t;
+            });
+
+    /**
+     * Runs {@code body} on the Par workers with a deadline: from {@code deadlineNanos} (a
+     * {@link System#nanoTime()} value) on, {@link #expired()} is true for every task of this run,
+     * wherever it was stolen to. A timer thread flips one flag at the deadline, so checking it
+     * costs one volatile read instead of a clock read. Code marks the work it may drop with
+     * {@code if (Par.expired()) ...}; one deadline scope at a time.
+     */
+    public static <T> T withDeadline(long deadlineNanos, Supplier<T> body) {
+        long wait = deadlineNanos - System.nanoTime();
+        expired = wait <= 0;
+        java.util.concurrent.ScheduledFuture<?> f = wait > 0
+                ? TIMER.schedule(() -> expired = true, wait, java.util.concurrent.TimeUnit.NANOSECONDS) : null;
+        try {
+            return run(body);
+        } finally {
+            if (f != null) {
+                f.cancel(false);
+            }
+            expired = false;
+        }
+    }
+
+    /** True once the deadline of the current {@link #withDeadline} run has passed. */
+    public static boolean expired() {
+        return expired;
+    }
+
     /** Runs {@code body} on the Par workers and returns its value. */
     public static <T> T run(Supplier<T> body) {
         Scheduler s = scheduler();
@@ -269,7 +306,26 @@ public final class Par {
      * into this.
      */
     /** Unpromoted opportunities a worker keeps before code compiled with {@code @Parallel} switches to its sequential clone. */
-    static final int DEEP = Integer.getInteger("asyncplus.deep", 8);
+    static final int DEEP = deepSetting();
+
+    /**
+     * {@code -Dasyncplus.deep=N}, or {@code auto} for log2(cores) + 4: a machine with more cores
+     * needs more opportunities in reserve before deeper calls run sequentially. Default 8.
+     */
+    private static int deepSetting() {
+        String v = System.getProperty("asyncplus.deep", "8");
+        if (v.equals("auto")) {
+            int cores = Runtime.getRuntime().availableProcessors();
+            return 31 - Integer.numberOfLeadingZeros(Math.max(1, cores)) + 4;
+        }
+        return Integer.parseInt(v);
+    }
+
+    /**
+     * {@code -Dasyncplus.minSplit=N}: a loop range with fewer than N iterations left is not split
+     * for a hungry worker (batches tiny iterations into one task). Default 2.
+     */
+    static final int MIN_SPLIT = Math.max(2, Integer.getInteger("asyncplus.minSplit", 2));
 
     /**
      * True when the current worker already holds {@link #DEEP} or more parallel opportunities that
@@ -528,7 +584,7 @@ public final class Par {
                 // a loop: give away the upper half of the iterations it has not started
                 int from = w.intArg[i];
                 int to = w.rangeHi[i];
-                if (to - from < 2) {
+                if (to - from < MIN_SPLIT) {
                     w.oldest = i + 1; // nothing worth splitting left; deeper frames come next
                     return;
                 }
