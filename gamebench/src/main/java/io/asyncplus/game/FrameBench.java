@@ -62,6 +62,8 @@ public final class FrameBench {
         w.sorted = Boolean.getBoolean("sorted");
         w.noAlloc = Boolean.getBoolean("noAlloc");
         w.simd = Boolean.getBoolean("simd");
+        w.prioritized = Boolean.getBoolean("priority");
+        w.parDeadline = Boolean.getBoolean("parDeadline");
         if (w.simd && !w.sorted) {
             throw new IllegalArgumentException("simd needs sorted=true");
         }

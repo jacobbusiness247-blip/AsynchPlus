@@ -33,10 +33,19 @@ public final class AsyncPlusEngine implements Engine {
     @Override
     public void runSystems(World w) {
         if (fused) {
-            Par.run(() -> {
-                SystemsPar.fusedPass(w);
+            java.util.function.Supplier<Void> frame = () -> {
+                if (w.prioritized) {
+                    SystemsPar.fusedPassByPriority(w);
+                } else {
+                    SystemsPar.fusedPass(w);
+                }
                 return null;
-            });
+            };
+            if (w.budgeted && w.parDeadline) {
+                Par.withDeadline(w.aiDeadline, frame);
+            } else {
+                Par.run(frame);
+            }
             return;
         }
         Par.run(() -> {

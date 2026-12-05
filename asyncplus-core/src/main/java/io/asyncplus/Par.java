@@ -97,6 +97,43 @@ public final class Par {
         TASKS.reset();
     }
 
+    // ------------------------------------------------------------------ deadlines
+
+    private static volatile boolean expired;
+    private static final java.util.concurrent.ScheduledExecutorService TIMER =
+            java.util.concurrent.Executors.newSingleThreadScheduledExecutor(r -> {
+                Thread t = new Thread(r, "asyncplus-deadline");
+                t.setDaemon(true);
+                return t;
+            });
+
+    /**
+     * Runs {@code body} on the Par workers with a deadline: from {@code deadlineNanos} (a
+     * {@link System#nanoTime()} value) on, {@link #expired()} is true for every task of this run,
+     * wherever it was stolen to. A timer thread flips one flag at the deadline, so checking it
+     * costs one volatile read instead of a clock read. Code marks the work it may drop with
+     * {@code if (Par.expired()) ...}; one deadline scope at a time.
+     */
+    public static <T> T withDeadline(long deadlineNanos, Supplier<T> body) {
+        long wait = deadlineNanos - System.nanoTime();
+        expired = wait <= 0;
+        java.util.concurrent.ScheduledFuture<?> f = wait > 0
+                ? TIMER.schedule(() -> expired = true, wait, java.util.concurrent.TimeUnit.NANOSECONDS) : null;
+        try {
+            return run(body);
+        } finally {
+            if (f != null) {
+                f.cancel(false);
+            }
+            expired = false;
+        }
+    }
+
+    /** True once the deadline of the current {@link #withDeadline} run has passed. */
+    public static boolean expired() {
+        return expired;
+    }
+
     /** Runs {@code body} on the Par workers and returns its value. */
     public static <T> T run(Supplier<T> body) {
         Scheduler s = scheduler();

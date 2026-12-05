@@ -73,6 +73,15 @@ public final class Systems {
         }
     }
 
+    /** The fused frame in priority order: agents near the camera first, distant ones last. */
+    @Parallel
+    public static void fusedPassByPriority(World w) {
+        for (int k = 0; k < w.n; k++) {
+            int i = w.order[k];
+            updateAgent(w, i);
+        }
+    }
+
     @Parallel
     public static void updateAgent(World w, int i) {
         Systems.think(w, i);
@@ -86,7 +95,7 @@ public final class Systems {
     /** Chooses a steering target for agent i. Low-priority agents may be shed under a budget. */
     @Parallel
     public static void think(World w, int i) {
-        if (w.budgeted && w.lowPriority(i) && System.nanoTime() > w.aiDeadline) {
+        if (w.budgeted && w.lowPriority(i) && w.pastDeadline()) {
             w.shed[i] = 1; // reuse last frame's decision
             return;
         }

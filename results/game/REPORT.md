@@ -226,3 +226,43 @@ What each change is:
   and 9% faster at 20,000 agents (10.1 vs 11.1 ms, 1 vs 4 missed frames of 600). Against the
   expert's original job-handle design with the same data changes it is 14–17% faster. A 5% gap is
   within the noise of these runs.
+
+## Round 3: frame deadline and priority (4 cores, local)
+
+New in `asyncplus-core`: `Par.withDeadline(deadlineNanos, body)` and `Par.expired()`. A timer
+thread flips one flag at the deadline, so every task of the run, wherever it was stolen to, can
+check it with one volatile read instead of reading the clock. In the game, distant agents' AI is
+skipped once the flag is set, and the agent reuses last frame's decision. Near-first ordering
+(`-Dpriority=true`) runs agents close to the camera first, so only distant AI is ever dropped.
+Frames without a budget stay bit-identical (`priorityOrderGivesTheSameFrames`).
+
+All configurations below have the round-2 changes and a fused frame (`scripts/run_game_deadline.sh`,
+3 runs each). In the 30,000-agent scene, distant AI is dropped after 8 ms; in the 50,000-agent
+scene, after 10 ms.
+
+| scene | configuration | engine | mean ms | p99 ms | missed 16 ms (of 600), runs | distant AI dropped |
+|---|---|---|---|---|---|---|
+| 30k | index order, clock check | expert-fused | 14.8 | 20.9 | 118, 83, 145 | 43% |
+| 30k | index order, clock check | asyncplus-fused | 14.0 | 19.5 | 105, 46, 43 | 44% |
+| 30k | near first, clock check | expert-fused | 14.7 | 21.0 | 120, 102, 84 | 58% |
+| 30k | near first, clock check | asyncplus-fused | 14.2 | 19.7 | 77, 75, 72 | 55% |
+| 30k | near first, `Par.withDeadline` | asyncplus-fused | 14.4 | 20.1 | 86, 84, 99 | 44% |
+| 50k | index order, clock check | expert-fused | 23.3 | 31.0 | 600 | 54% |
+| 50k | index order, clock check | asyncplus-fused | 23.3 | 31.1 | 598–600 | 57% |
+| 50k | near first, clock check | expert-fused | 22.8 | 31.2 | 596–597 | 72% |
+| 50k | near first, clock check | asyncplus-fused | 22.7 | 29.9 | 595–598 | 74% |
+| 50k | near first, `Par.withDeadline` | asyncplus-fused | 23.2 | 31.4 | 597–600 | 67% |
+
+**Findings.**
+- **The deadline and priority did not make frames faster.** Dropping distant AI only shortens
+  the AI part of the frame; pathfinding, physics and animation still run for every agent. At
+  50,000 agents on 4 cores no configuration came near 16 ms.
+- **Near-first ordering protects nearby agents but drops more distant AI** (55–74% instead of
+  43–57%), because distant agents now always come last, after the deadline.
+- **`Par.withDeadline` dropped 10–20% less distant AI than the clock check under near-first
+  ordering**, at about the same frame time. That is a quality gain, not a speed gain.
+- **The clearest AsyncPlus edge in this scene is still the plain fused loop.** In the 30,000-agent
+  scene it missed fewer frames than the hand-written expert version in every run (median 46 vs
+  118 of 600), with mean frame time 14.0 vs 14.8 ms.
+- `Par.withDeadline` is a library primitive the expert job system does not have. It is most useful
+  where the dropped work is a large share of the frame, which is not the case here.

@@ -66,6 +66,18 @@ public final class World {
     /** Low-priority AI (agents far from the camera) is skipped after this time, if budgeted. */
     public volatile long aiDeadline = Long.MAX_VALUE;
     public boolean budgeted;
+    /** Under a budget, process agents near the camera first ({@link #order}). */
+    public boolean prioritized;
+    /** Under a budget, check {@code Par.expired()} instead of reading the clock (AsyncPlus deadline). */
+    public boolean parDeadline;
+    /** Agent slots, nearest-to-camera agents first (built when {@link #prioritized}). */
+    public int[] order = new int[0];
+    public int highCount;
+
+    /** True when low-priority work started now should be dropped. */
+    public boolean pastDeadline() {
+        return parDeadline ? io.asyncplus.Par.expired() : System.nanoTime() > aiDeadline;
+    }
 
     public World(int n, int clusters, double hotShare, long seed) {
         this.n = n;
@@ -188,6 +200,20 @@ public final class World {
         }
         if (sorted) {
             permute(fill);
+        }
+        if (prioritized) {
+            if (order.length != n) {
+                order = new int[n];
+            }
+            int h = 0, l = n;
+            for (int i = 0; i < n; i++) {
+                if (lowPriority(i)) {
+                    order[--l] = i;
+                } else {
+                    order[h++] = i;
+                }
+            }
+            highCount = h;
         }
     }
 

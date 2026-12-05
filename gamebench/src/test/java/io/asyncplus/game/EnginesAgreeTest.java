@@ -40,6 +40,24 @@ class EnginesAgreeTest {
         }
     }
 
+    /** Processing near agents first (no budget) must not change the frames either. */
+    @Test
+    void priorityOrderGivesTheSameFrames() {
+        long ref = run("sequential", 40, true, true, false);
+        for (String e : new String[] {"expert-fused", "asyncplus-fused"}) {
+            World w = new World(6_000, 3, 0.7, 7);
+            w.sorted = true;
+            w.noAlloc = true;
+            w.prioritized = true;
+            try (Engine en = FrameBench.engine(e, w, 4)) {
+                for (int f = 0; f < 40; f++) {
+                    FrameBench.frame(w, en, 0);
+                }
+            }
+            assertEquals(ref, w.checksum(), e);
+        }
+    }
+
     /** The vector kernels sum in another order, so they are compared with the sequential vector run. */
     @Test
     void vectorKernelsAgreeAcrossEngines() {

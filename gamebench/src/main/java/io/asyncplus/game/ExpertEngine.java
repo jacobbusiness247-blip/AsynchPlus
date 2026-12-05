@@ -48,7 +48,8 @@ public final class ExpertEngine implements Engine {
     @Override
     public void runSystems(World w) {
         if (fused) {
-            pool.invoke(new ParallelFor(w, Systems::updateAgent, 0, w.n));
+            Job body = w.prioritized ? (ww, k) -> Systems.updateAgent(ww, ww.order[k]) : Systems::updateAgent;
+            pool.invoke(new ParallelFor(w, body, 0, w.n));
             return;
         }
         CompletableFuture<Void> ai = schedule(w, Systems::think, null);
