@@ -28,7 +28,8 @@ CPU time divided by wall time.
 **Machine and noise.** A 4-vCPU cloud container (shared host), JDK 21. Runs at 4 cores were
 repeated 3 times, the 1- and 2-core runs once. Repeats differed by up to 8% in mean frame
 time and more in missed-frame counts, so treat differences under about 8% as noise.
-The 32-core run has not been done yet (`scripts/aws_launch_game.sh`, about $2.50 at most).
+A second run on an AWS c7a.8xlarge (32 vCPUs) covered 8, 16 and 32 cores and a 400,000-agent
+scene: see [`aws-c7a-8xlarge.md`](aws-c7a-8xlarge.md) and the 32-core findings below.
 
 ## Findings
 
@@ -58,13 +59,32 @@ The 32-core run has not been done yet (`scripts/aws_launch_game.sh`, about $2.50
    `Par` workers, so AsyncPlus has no built-in advantage here yet. A `Par`-level deadline is
    possible future work in the library.
 
+## 32-core findings (AWS c7a.8xlarge)
+
+7. **Typical code falls further behind with more cores.** At 32 cores AsyncPlus averaged 5.5 ms
+   per frame for 50,000 agents against 21.7 ms for the region-split engine (3.9×), which still
+   missed 278 of 600 frames while AsyncPlus missed 1. The region engine kept only 5.4 of 32 cores
+   busy. At 400,000 agents the gap was 4.0× (31 vs 124 ms).
+8. **Artemis-odb, scheduler swapped: about 20× at 32 cores** (113 ms as shipped vs 5.7 ms), from
+   the same 15-line change.
+9. **Against the expert job system the gap did not widen; it stayed small.** At 50,000 agents the
+   two were tied at 16 and 32 cores (8.7 vs 9.6 ms, 5.5 vs 5.5 ms). AsyncPlus was ahead at
+   8 cores (15.2 vs 17.2 ms, 241 vs 315 missed frames) and on the big scene by 5–9% at every core
+   count (31.0 vs 32.6 ms at 32 cores). At 32 cores AsyncPlus's p99 was worse (8.9 vs 7.2 ms)
+   and it used about 2.5 more cores' worth of CPU for the same frame time, which points to time
+   spent looking for work.
+10. **Shedding low-priority AI helped most on the big scene**, where AsyncPlus, finishing AI
+    sooner, had to drop less of it than the expert job system (42% vs 52% at 32 cores, 56% vs
+    74% at 16).
+
 ## What this does and does not show
 
 - It supports the hypothesis against typical Java game code (2.2×) and against Artemis-odb as
   shipped (3.6×), and shows a small but real lead over an expert job system that matters at the
   frame-budget edge.
-- It does not show a 2× lead over expert code on this workload at 4 cores. Larger core counts are
-  where the earlier benchmarks saw the expert gap widen, so the 32-core run is the next check.
+- It does not show a 2× lead over expert code on this workload, at 4 cores or at 32. Against a
+  well-built work-stealing job system the result is a tie to a 15% lead, with the lead largest
+  when cores are few relative to the work.
 - The scene is a simulation written for this test, not a shipped game, and the GC and JIT are in
   every frame time, as they would be in a Java game.
 
