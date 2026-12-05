@@ -55,7 +55,7 @@ up() { aws s3 cp "\$1" "s3://$BUCKET/\$2" --region $REGION || true; }
 ( while true; do sleep 600; up /var/log/asyncplus.log progress.log; done ) &
 cd /root && git clone https://github.com/jacobbusiness247-blip/AsynchPlus.git && cd AsynchPlus
 git checkout claude/project-thread-z8z8ml
-mvn -q -DskipTests install -pl gamebench -am
+mvn -q -DskipTests install -pl asyncplus-processor,gamebench -am
 mkdir -p results/game && lscpu > results/game/machine.txt
 N=\$(nproc)
 for c in 8 16 \$N; do
