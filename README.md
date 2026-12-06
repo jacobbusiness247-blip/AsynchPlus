@@ -99,6 +99,7 @@ sequentially), `-Dasyncplus.pin=true` (pin workers to their NUMA node's CPUs),
 | `benchmarks` | JMH benchmarks and extra metrics |
 | `fairbench` | fair benchmarks against typical and expert Java, including the fine-grained problems |
 | `showcase` | gzip, Jackson, a spreadsheet engine and Lucene, each typical vs expert vs AsyncPlus |
+| `mathbench` | sparse matrix multiply (vs EJML) and huge-integer multiply, n! and pi (vs `BigInteger.parallelMultiply`); run with `scripts/run_math.sh`, results in `results/math/` |
 | `scripts/code_metrics.py` | lines of code and concurrency primitives per implementation |
 | `results/` | raw benchmark output and the report |
 
