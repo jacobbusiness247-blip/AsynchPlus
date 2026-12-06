@@ -59,6 +59,8 @@ final class WorkDeque extends WorkDequeBottom {
             // the last job: race the thieves for it
             if (!TOP.compareAndSet(this, t, t + 1)) {
                 j = null;
+            } else {
+                SLOT.compareAndSet(array, b & MASK, j, null);
             }
             BOTTOM.setOpaque(this, b + 1);
             return j;
@@ -78,6 +80,10 @@ final class WorkDeque extends WorkDequeBottom {
         if (j == null || !TOP.compareAndSet(this, t, t + 1)) {
             return null;
         }
+        // Drop the deque's reference so a finished job (and everything its closure captured)
+        // can be collected. A compare-and-set: if the owner has wrapped around and reused the
+        // slot already, it fails and changes nothing.
+        SLOT.compareAndSet(array, t & MASK, j, null);
         return j;
     }
 

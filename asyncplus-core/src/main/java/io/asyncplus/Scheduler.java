@@ -492,6 +492,21 @@ public final class Scheduler {
         }
 
         /**
+         * Drops the references a finished run left in the latent stack. Pushes skip rewriting a
+         * slot that already holds the same object (it saves a write barrier per call), so slots
+         * above the stack top keep the last closures pushed there, and with them whatever they
+         * captured: in a sparse matrix multiply, the gigabyte-sized arrays of the previous
+         * product, held until the slot is reused. Called when the worker runs out of work, with
+         * its stack empty, so it costs nothing on the hot path.
+         */
+        void releaseLatent() {
+            if (top == 0) {
+                java.util.Arrays.fill(latent, null);
+                java.util.Arrays.fill(objArg, null);
+            }
+        }
+
+        /**
          * Parks until a producer wakes this worker for new work, {@code until} completes (if not
          * null), or a safety timeout passes. Before parking it looks once more for queued work, so
          * a job pushed just before the worker went to sleep cannot be missed: the producer pushes
@@ -535,6 +550,7 @@ public final class Scheduler {
                 if (!isHungry) {
                     sched.hungry.inc();
                     isHungry = true;
+                    releaseLatent();
                 }
                 if (!spinning && spins == 0) {
                     spinning = sched.startSpinning();
